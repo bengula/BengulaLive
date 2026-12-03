@@ -9,8 +9,9 @@
  *        GET  /api/likes?id=<article-id>        -> { id, count }
  *        GET  /api/likes?ids=<id1,id2,...>      -> { counts: { id: n } }
  *        POST /api/likes  { id, op:"like"|"unlike" } -> { id, count }
- *   2. Falls through to the static SPA for everything else (the ASSETS
- *      binding applies the single-page-application not_found_handling).
+ *   2. Falls through to the static site for everything else. Unknown paths
+ *      get dist/404.html with a 404 status (the ASSETS binding applies the
+ *      "404-page" not_found_handling).
  *
  * Note: KV is eventually consistent and the increment is a read-modify-write,
  * so under heavy concurrent traffic a like could occasionally be lost. That is
@@ -82,6 +83,15 @@ const REDIRECTS: Record<string, string> = {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+
+    // www.bengula.co.ke is routed to this Worker (route "www.bengula.co.ke/*")
+    // only so it can be sent to the canonical apex domain, path and query kept.
+    if (url.hostname === 'www.bengula.co.ke') {
+      url.hostname = 'bengula.co.ke';
+      url.protocol = 'https:';
+      url.port = '';
+      return Response.redirect(url.toString(), 301);
+    }
 
     const moved = REDIRECTS[url.pathname];
     if (moved) {

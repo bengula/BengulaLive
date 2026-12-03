@@ -180,8 +180,10 @@ export default function HomeTab() {
           <div className="decision-card glass-dark rounded-2xl p-6 md:p-8 space-y-6 text-white hover-lift">
             <div className="bg-white rounded-xl p-6 flex items-center justify-center">
               <img
-                src="/images/ColoredBengulaIncLogo.png"
+                src="/images/logo-colored-640.webp"
                 alt="Bengula Inc logo"
+                width={640}
+                height={692}
                 className="w-full max-w-xs object-contain animate-float"
               />
             </div>

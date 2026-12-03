@@ -37,7 +37,7 @@ export const authorProfiles: AuthorProfile[] = [
     id: "jacob-bengula",
     name: "Bengula Jacob",
     role: "Relationship Manager & Founder of Bengula Inc.",
-    avatar: "/images/jacob.jpg",
+    avatar: "/images/jacob-256.webp",
     bio: "Bengula Jacob is a private wealth relationship manager at Absa Bank Kenya (Malindi Branch) and the founder of Bengula Inc. He writes on financial education, personal branding, and alternative assets across East Africa, translating sovereign debt, unit trusts, SME trade finance, and real-estate syndication into practical strategy for everyday savers and investors.",
     links: [
       { label: "LinkedIn", href: "https://www.linkedin.com/in/bengula/" },
@@ -47,7 +47,7 @@ export const authorProfiles: AuthorProfile[] = [
     id: "bengula-inc",
     name: "Bengula Inc",
     role: "Adding meaning to life",
-    avatar: "/images/ColoredBengulaIncLogo.png",
+    avatar: "/images/logo-colored-192.webp",
     bio: "Bengula Inc is a data, digital business, and growth advisory brand working with East African businesses — pairing search and digital visibility with finance and banking advisory. Pieces published under the house byline are editorial or reference material produced by the team rather than a single named author.",
     links: [
       { label: "LinkedIn", href: "https://www.linkedin.com/company/bengula-inc/" },
@@ -57,7 +57,7 @@ export const authorProfiles: AuthorProfile[] = [
     id: "winnie-njoroge",
     name: "Winnie N.",
     role: "Creative Strategist, Bengula Inc",
-    avatar: "/images/bebe.jpg",
+    avatar: "/images/bebe-256.webp",
     bio: "Winnie N. is a creative strategist at Bengula Inc, where she shapes brand narrative and editorial direction. She collaborates on long-form features that make complex financial topics clear, human, and engaging for a wider readership.",
   },
 ];
