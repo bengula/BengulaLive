@@ -389,6 +389,8 @@ export default function BlogTab() {
                   <img
                     src={activePost.coverImage ?? categoryImage(activePost.category, 1200)}
                     alt={activePost.title}
+                    fetchPriority="high"
+                    decoding="async"
                     className="w-full h-full object-cover"
                   />
                 </div>

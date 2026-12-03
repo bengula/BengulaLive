@@ -2,14 +2,15 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  *
- * Catch-all 404 page. The Cloudflare Worker serves index.html for every
- * unknown path (single-page-application fallback), so without this route a
- * mistyped or stale URL rendered the site shell with an empty page.
+ * 404 page. Prerendered to dist/404.html (route "404"), which Cloudflare serves
+ * with a 404 status for any unknown URL ("404-page" handling in wrangler.jsonc).
+ * Also rendered by the catch-all route on client-side navigation.
  */
 
 import React from 'react';
 import { BookOpen, Compass, Home, MessageCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { Head } from 'vite-react-ssg';
 import Seo from '../seo';
 
 const suggestions = [
@@ -27,6 +28,9 @@ export default function NotFound() {
         description="The page you were looking for does not exist or has moved. Explore the Bengula Inc research library, advisory services, or contact the team."
         path="/404"
       />
+      <Head>
+        <meta name="robots" content="noindex, follow" />
+      </Head>
 
       <div className="space-y-3">
         <span className="text-xs font-extrabold text-violet-700 uppercase tracking-widest">Error 404</span>

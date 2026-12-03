@@ -56,8 +56,11 @@ export const routes: RouteRecord[] = [
         element: <AuthorsTab />,
         getStaticPaths: () => authorProfiles.map((a) => `/authors/${a.id}`),
       },
-      // Catch-all: the Worker serves index.html for unknown paths, so this
-      // is what actually renders a 404 experience.
+      // Prerendered to dist/404.html. wrangler.jsonc uses "404-page" handling,
+      // so Cloudflare serves this file with a real 404 status for unknown URLs
+      // (no soft 404s). The catch-all renders the same page on client-side
+      // navigation to a missing route.
+      { path: '404', element: <NotFound /> },
       { path: '*', element: <NotFound /> },
     ],
   },

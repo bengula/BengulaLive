@@ -202,8 +202,10 @@ export default function Layout() {
                 aria-label="Go to Bengula Inc home"
               >
                 <img
-                  src="/images/ColoredBengulaIncLogo.png"
+                  src="/images/logo-colored-96.webp"
                   alt="Bengula Inc"
+                  width={36}
+                  height={36}
                   className="w-9 h-9 object-contain"
                 />
               </Link>
@@ -331,8 +333,12 @@ export default function Layout() {
             <div className="space-y-2">
               <div className="flex items-center gap-3 justify-center md:justify-start">
                 <img
-                  src="/images/GrayBengulaIncLogo.png"
+                  src="/images/logo-gray-96.webp"
                   alt="Bengula Inc"
+                  width={40}
+                  height={40}
+                  loading="lazy"
+                  decoding="async"
                   className="w-10 h-10 object-contain"
                 />
                 <p className="font-extrabold text-violet-800 text-sm tracking-widest uppercase font-sans">Bengula Inc</p>

@@ -131,8 +131,12 @@ export default function InsightDeck() {
                     <div className="card-back-medallion">
                       <div className="card-back-disc">
                         <img
-                          src="/images/WhiteBengulaIncLogo.png"
+                          src="/images/logo-white-160.webp"
                           alt=""
+                          width={160}
+                          height={160}
+                          loading="lazy"
+                          decoding="async"
                           className="card-back-logo"
                         />
                       </div>

@@ -27,9 +27,12 @@ export default function AboutTab() {
             {/* Visual Profile Panel */}
             <div className="relative glass-strong rounded-2xl p-6 md:p-8 text-center space-y-4">
               <img
-                src="/images/jacob.jpg"
+                src="/images/jacob-256.webp"
                 alt="Bengula Jacob"
+                width={96}
+                height={96}
                 loading="lazy"
+                decoding="async"
                 className="w-24 h-24 rounded-full mx-auto object-cover border-4 border-white shadow-lg"
               />
               <div>
