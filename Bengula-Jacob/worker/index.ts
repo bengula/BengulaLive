@@ -84,6 +84,15 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
+    // www.bengula.co.ke is routed to this Worker (route "www.bengula.co.ke/*")
+    // only so it can be sent to the canonical apex domain, path and query kept.
+    if (url.hostname === 'www.bengula.co.ke') {
+      url.hostname = 'bengula.co.ke';
+      url.protocol = 'https:';
+      url.port = '';
+      return Response.redirect(url.toString(), 301);
+    }
+
     const moved = REDIRECTS[url.pathname];
     if (moved) {
       return Response.redirect(new URL(moved + url.search, url.origin).toString(), 301);
