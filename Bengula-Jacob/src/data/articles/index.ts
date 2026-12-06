@@ -29,24 +29,35 @@ import yaml from "js-yaml";
 import { BlogPost } from "../../types";
 import { ARTICLE_CATEGORIES, isArticleCategory } from "../articleCategories";
 
-// Vite inlines each Markdown file's raw text into the bundle at build time, so
-// no runtime filesystem access is needed (works with the static server too).
+// Only each article's METADATA goes into the browser bundle: the frontmatter
+// text plus the body's word count, supplied by vite-plugins/articleContent.ts
+// via the `?article-meta` query. Bodies (~3 MB in all) used to be inlined here
+// with `?raw`, so every visitor downloaded the whole library on every page.
+// The article page now gets its body from a build-time route loader
+// (./loader.ts), and blog search loads its own index on demand.
+//
 // The negative patterns exclude underscore-prefixed files (e.g. _TEMPLATE.md)
-// so the template is never bundled or loaded, and content/insights/, which is a
-// separate content type (short cards for the InsightDeck, loaded by
-// data/insights/index.ts) whose frontmatter carries no `category` and would
-// therefore fail article validation. Touch this file when adding a brand-new
-// article during local dev if Vite has a stale glob cache.
-const rawFiles = import.meta.glob(
+// and content/insights/, which is a separate content type (short cards for the
+// InsightDeck, loaded by data/insights/index.ts) whose frontmatter carries no
+// `category` and would therefore fail article validation. Touch this file when
+// adding a brand-new article during local dev if Vite has a stale glob cache.
+interface ArticleSourceMeta {
+  /** Raw YAML between the --- fences, or null if the file has none. */
+  frontmatter: string | null;
+  words: number;
+  hasBody: boolean;
+  /** Root-relative path of the Markdown file, e.g. "/content/investing/x.md". */
+  source: string;
+}
+
+const metaFiles = import.meta.glob(
   ["/content/**/*.md", "!/content/**/_*.md", "!/content/insights/**/*.md"],
   {
     eager: true,
-    query: "?raw",
+    query: "?article-meta",
     import: "default",
   }
-) as Record<string, string>;
-
-const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
+) as Record<string, ArticleSourceMeta>;
 
 /** Average adult reading speed for non-fiction prose. */
 const WORDS_PER_MINUTE = 225;
@@ -100,19 +111,10 @@ const DISPLAY_DATE = new Intl.DateTimeFormat("en-US", {
 const formatDisplayDate = (iso: string) =>
   DISPLAY_DATE.format(new Date(`${iso}T00:00:00Z`));
 
-/** Words in the Markdown body, ignoring syntax that isn't read aloud. */
-function countWords(markdown: string): number {
-  const prose = markdown
-    .replace(/```[\s\S]*?```/g, " ") // fenced code blocks
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ") // images
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1") // links → their label
-    .replace(/[#>*_`|$-]/g, " "); // leftover Markdown punctuation
-  const words = prose.match(/\S+/g);
-  return words ? words.length : 0;
-}
-
-const readTimeFor = (markdown: string) =>
-  `${Math.max(1, Math.round(countWords(markdown) / WORDS_PER_MINUTE))} min read`;
+// Word counting happens at build time in vite-plugins/articleContent.ts
+// (countWords), so the body never has to reach the browser for this.
+const readTimeFor = (words: number) =>
+  `${Math.max(1, Math.round(words / WORDS_PER_MINUTE))} min read`;
 
 function isAuthorShaped(value: unknown): boolean {
   if (!value || typeof value !== "object") return false;
@@ -125,18 +127,17 @@ function isAuthorShaped(value: unknown): boolean {
  * Parse one article, collecting every problem into `problems` rather than
  * throwing on the first — so one build reports everything wrong in the vault.
  */
-function parseArticle(path: string, text: string, problems: string[]): BlogPost | null {
+function parseArticle(path: string, source: ArticleSourceMeta, problems: string[]): BlogPost | null {
   const fail = (message: string) => problems.push(`${path}: ${message}`);
 
-  const match = text.match(FRONTMATTER);
-  if (!match) {
+  if (source.frontmatter === null) {
     fail("missing YAML frontmatter (the file must open with a --- fenced block)");
     return null;
   }
 
   let meta: Record<string, unknown>;
   try {
-    const loaded = yaml.load(match[1]);
+    const loaded = yaml.load(source.frontmatter);
     if (!loaded || typeof loaded !== "object") {
       fail("frontmatter is not a YAML mapping");
       return null;
@@ -147,7 +148,6 @@ function parseArticle(path: string, text: string, problems: string[]): BlogPost 
     return null;
   }
 
-  const body = match[2].trim();
   const file = basename(path);
   const before = problems.length;
 
@@ -168,7 +168,7 @@ function parseArticle(path: string, text: string, problems: string[]): BlogPost 
   else if (summary.length > MAX_SUMMARY_LENGTH)
     fail(`\`summary\` is ${summary.length} chars; keep it under ${MAX_SUMMARY_LENGTH} — it is used verbatim as the meta description and truncates in search results`);
 
-  if (!body) fail("the Markdown body is empty");
+  if (!source.hasBody) fail("the Markdown body is empty");
 
   // --- category -----------------------------------------------------------
   if (!isArticleCategory(meta.category))
@@ -207,11 +207,11 @@ function parseArticle(path: string, text: string, problems: string[]): BlogPost 
     id,
     title,
     summary,
-    content: body,
+    source: source.source,
     category: meta.category as BlogPost["category"],
     dateIso: dateIso!,
     date: formatDisplayDate(dateIso!),
-    readTime: readTimeFor(body),
+    readTime: readTimeFor(source.words),
     author: meta.author as BlogPost["author"],
     ...(meta.coAuthors ? { coAuthors: meta.coAuthors as BlogPost["coAuthors"] } : {}),
     ...(meta.keywords ? { keywords: meta.keywords as string[] } : {}),
@@ -224,16 +224,16 @@ function loadArticles(): BlogPost[] {
   const problems: string[] = [];
   const articles: BlogPost[] = [];
 
-  for (const [path, text] of Object.entries(rawFiles)) {
-    const article = parseArticle(path, text, problems);
+  for (const [path, source] of Object.entries(metaFiles)) {
+    const article = parseArticle(path, source, problems);
     if (article) articles.push(article);
   }
 
   // A duplicate id silently collapses two articles into one route and gives
   // React two identical keys, so it has to be a hard error.
   const seen = new Map<string, string>();
-  for (const [path, text] of Object.entries(rawFiles)) {
-    const id = text.match(/^---\r?\n[\s\S]*?^id:\s*(.+)$/m)?.[1]?.trim();
+  for (const [path, source] of Object.entries(metaFiles)) {
+    const id = source.frontmatter?.match(/^id:\s*(.+)$/m)?.[1]?.trim();
     if (!id) continue;
     const first = seen.get(id);
     if (first) problems.push(`${path}: duplicate \`id\` "${id}" — already used by ${first}`);

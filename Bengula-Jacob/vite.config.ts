@@ -3,12 +3,14 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import {defineConfig} from 'vite';
+import articleContent from './vite-plugins/articleContent';
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig(() => {
   return {
-    plugins: [react(), tailwindcss()],
+    // articleContent keeps article bodies out of the browser bundle (see the plugin).
+    plugins: [articleContent(), react(), tailwindcss()],
     build: {
       sourcemap: true,
     },

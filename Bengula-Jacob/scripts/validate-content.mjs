@@ -47,6 +47,27 @@ function readCategories() {
   return new Set([...block[1].matchAll(/^\s*'([^']+)'\s*:/gm)].map((m) => m[1]));
 }
 
+/**
+ * Card icon names, read from the keys of CARD_ICONS in src/utils/cardIcons.ts.
+ * The renderer resolves a card's `icon` the same three ways as below (exact,
+ * kebab-case to PascalCase, case-insensitive) and shows a "?" if none matches.
+ */
+function readCardIcons() {
+  const src = readFileSync(join(ROOT, 'src/utils/cardIcons.ts'), 'utf8');
+  const block = src.match(/CARD_ICONS[^=]*=\s*\{([\s\S]*?)\};/);
+  if (!block) throw new Error('could not parse CARD_ICONS from src/utils/cardIcons.ts');
+  return block[1].split(/[\s,]+/).filter(Boolean);
+}
+const CARD_ICON_NAMES = readCardIcons();
+function resolvesCardIcon(name) {
+  if (CARD_ICON_NAMES.includes(name)) return true;
+  if (name.includes('-')) {
+    const pascal = name.split('-').map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join('');
+    if (CARD_ICON_NAMES.includes(pascal)) return true;
+  }
+  return CARD_ICON_NAMES.some((k) => k.toLowerCase() === name.toLowerCase());
+}
+
 function markdownFiles(dir, found = []) {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
@@ -136,6 +157,8 @@ for (const path of markdownFiles(CONTENT_DIR)) {
     list.forEach((card, i) => {
       if (!card || typeof card !== 'object' || Array.isArray(card))
         fail(`\`\`\`cards block ${cardIndex}, card ${i + 1} is not a mapping (each card needs icon/title/desc keys)`);
+      else if (typeof card.icon === 'string' && card.icon.trim() && !resolvesCardIcon(card.icon.trim()))
+        fail(`\`\`\`cards block ${cardIndex}, card ${i + 1}: icon "${card.icon}" is not in src/utils/cardIcons.ts — add it there (any Lucide icon name works)`);
     });
   }
 
