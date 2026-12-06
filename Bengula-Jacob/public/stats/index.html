@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Conversions | Bengula Inc</title>
+<link rel="icon" type="image/png" sizes="64x64" href="/images/favicon-64.png">
+<!--
+  Private conversion totals. Reads GET /api/stats (worker/index.ts, "Conversion
+  counter") with the STATS_KEY secret. The key is kept in sessionStorage only,
+  so it is forgotten when the tab closes. Page views are in Cloudflare Web
+  Analytics, not here.
+-->
+<style>
+:root{--bg:#F6F5FB;--card:#fff;--ink:#0F172A;--body:#334155;--muted:#64748B;--line:#E2E8F0;--violet:#5B21B6;--wash:#F5F3FF;--midnight:#2E1065;--bad:#B42318}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--body);font:16px/1.5 Inter,"Helvetica Neue","Segoe UI",Helvetica,Arial,sans-serif;padding:24px 16px 48px}
+main{max-width:900px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.brand img{width:40px;height:40px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:2px}
+.brand b{display:block;font-size:11px;font-weight:800;letter-spacing:.18em;color:var(--violet)}
+.brand span{display:block;font-size:9px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+h1{font:600 28px/1.2 Georgia,Charter,serif;color:var(--ink);margin:0 0 4px}
+h2{font:600 18px Georgia,Charter,serif;color:var(--violet);margin:28px 0 10px}
+p.note{color:var(--muted);font-size:14px;margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 8px 30px -12px rgb(76 29 149 / .2)}
+form{display:flex;gap:8px;flex-wrap:wrap}
+input,select,button{font:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);padding:0 12px;background:#fff;color:var(--ink)}
+input{flex:1 1 220px}
+button{background:var(--violet);border-color:var(--violet);color:#fff;font-weight:700;cursor:pointer}
+button.ghost{background:#fff;color:var(--violet)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid rgb(124 58 237 / .32);outline-offset:2px}
+.err{color:var(--bad);margin:10px 0 0;min-height:1.5em}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:16px}
+.kpi{background:var(--wash);border:1px solid var(--line);border-radius:10px;padding:12px}
+.kpi span{display:block;font-size:12px;font-weight:600;color:var(--violet)}
+.kpi b{display:block;font:500 26px "JetBrains Mono",ui-monospace,Consolas,monospace;color:var(--ink)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+table{border-collapse:collapse;width:100%;min-width:420px;font-size:14px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left}
+th{background:var(--midnight);color:#fff;font:11px "JetBrains Mono",ui-monospace,Consolas,monospace;text-transform:uppercase;letter-spacing:.06em}
+td.n{text-align:right;font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+th.n{text-align:right}
+tbody tr:nth-child(even) td{background:#FAF9FE}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><img src="/images/logo-colored-96.webp" alt="Bengula Inc" width="40" height="40"><div><b>BENGULA INC</b><span>Strategic Finance &amp; Advisory</span></div></div>
+  <h1>Conversions</h1>
+  <p class="note">WhatsApp clicks and contact or booking actions, counted by the site's own Worker. No cookies or personal data. Page views are in Cloudflare Web Analytics.</p>
+
+  <section class="card" id="login">
+    <form id="f" autocomplete="off">
+      <input id="key" type="password" placeholder="Stats key" aria-label="Stats key" autocomplete="current-password">
+      <button type="submit">Show totals</button>
+    </form>
+    <p class="err" id="err" role="alert"></p>
+  </section>
+
+  <section id="out" hidden>
+    <div class="row">
+      <label for="days" class="note" style="margin:0">Period</label>
+      <select id="days"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 365 days</option></select>
+      <button class="ghost" type="button" id="lock">Lock</button>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <h2>By Button</h2>
+    <div class="tablewrap"><table><thead><tr><th>Action</th><th>Where on the site</th><th class="n">Count</th></tr></thead><tbody id="byLoc"></tbody></table></div>
+    <h2>By Day</h2>
+    <div class="tablewrap"><table><thead><tr><th>Day (UTC)</th><th class="n">WhatsApp</th><th class="n">Email</th><th class="n">Booking</th><th class="n">Total</th></tr></thead><tbody id="byDay"></tbody></table></div>
+  </section>
+</main>
+<script>
+const LABEL = { whatsapp_click: 'WhatsApp clicks', contact_email_prepare: 'Contact emails', booking_email_prepare: 'Booking emails', booking_page_open: 'Booking page opens' };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const store = { get() { try { return sessionStorage.getItem('bengula.statsKey') || ''; } catch { return ''; } },
+  set(v) { try { v ? sessionStorage.setItem('bengula.statsKey', v) : sessionStorage.removeItem('bengula.statsKey'); } catch {} } };
+
+async function load() {
+  const key = store.get(); if (!key) return;
+  $('err').textContent = '';
+  const res = await fetch('/api/stats?days=' + $('days').value, { headers: { Authorization: 'Bearer ' + key }, cache: 'no-store' });
+  if (res.status === 401) { store.set(''); $('out').hidden = true; $('login').hidden = false; $('err').textContent = 'That key is not right.'; return; }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { $('err').textContent = data.error || 'Could not load the totals.'; $('login').hidden = false; return; }
+  $('login').hidden = true; $('out').hidden = false;
+
+  const rows = data.rows || [];
+  const byAction = {}, byLoc = {}, byDay = {};
+  for (const r of rows) {
+    byAction[r.action] = (byAction[r.action] || 0) + r.count;
+    const lk = r.action + '|' + r.location; byLoc[lk] = (byLoc[lk] || 0) + r.count;
+    const d = (byDay[r.day] ||= { whatsapp: 0, email: 0, booking: 0 });
+    if (r.action === 'whatsapp_click') d.whatsapp += r.count;
+    else if (r.action === 'booking_page_open') d.booking += r.count;
+    else d.email += r.count;
+  }
+  const total = rows.reduce((t, r) => t + r.count, 0);
+  $('kpis').innerHTML = [['All conversions', total], ...Object.keys(LABEL).map((a) => [LABEL[a], byAction[a] || 0])]
+    .map(([l, v]) => '<div class="kpi"><span>' + esc(l) + '</span><b>' + v + '</b></div>').join('');
+  $('byLoc').innerHTML = Object.entries(byLoc).sort((a, b) => b[1] - a[1])
+    .map(([k, v]) => { const [a, l] = k.split('|'); return '<tr><td>' + esc(LABEL[a] || a) + '</td><td>' + esc(l.replace(/_/g, ' ')) + '</td><td class="n">' + v + '</td></tr>'; })
+    .join('') || '<tr><td colspan="3">No conversions in this period yet.</td></tr>';
+  $('byDay').innerHTML = Object.entries(byDay).sort((a, b) => b[0].localeCompare(a[0]))
+    .map(([d, c]) => '<tr><td>' + esc(d) + '</td><td class="n">' + c.whatsapp + '</td><td class="n">' + c.email + '</td><td class="n">' + c.booking + '</td><td class="n">' + (c.whatsapp + c.email + c.booking) + '</td></tr>')
+    .join('') || '<tr><td colspan="5">No conversions in this period yet.</td></tr>';
+}
+
+$('f').addEventListener('submit', (e) => { e.preventDefault(); store.set($('key').value.trim()); $('key').value = ''; load(); });
+$('days').addEventListener('change', load);
+$('lock').addEventListener('click', () => { store.set(''); $('out').hidden = true; $('login').hidden = false; });
+load();
+</script>
+</body>
+</html>
