@@ -4,7 +4,9 @@
  *
  * Cloudflare Worker for bengula.co.ke.
  *
- * It does two jobs:
+ * It also counts conversion events (POST /api/event) and serves their totals
+ * to the private /stats/ page (GET /api/stats, needs the STATS_KEY secret);
+ * see "Conversion counter" below. Its original two jobs:
  *   1. Serves a tiny "likes" API backed by Workers KV:
  *        GET  /api/likes?id=<article-id>        -> { id, count }
  *        GET  /api/likes?ids=<id1,id2,...>      -> { counts: { id: n } }
@@ -23,7 +25,12 @@
 // pulling in @cloudflare/workers-types. At runtime these are the real bindings.
 interface KVNamespaceLike {
   get(key: string): Promise<string | null>;
-  put(key: string, value: string): Promise<void>;
+  put(key: string, value: string, options?: { metadata?: unknown }): Promise<void>;
+  list(options: { prefix?: string; cursor?: string; limit?: number }): Promise<{
+    keys: { name: string; metadata?: unknown }[];
+    list_complete: boolean;
+    cursor?: string;
+  }>;
 }
 interface AssetsLike {
   fetch(request: Request): Promise<Response>;
@@ -31,6 +38,95 @@ interface AssetsLike {
 interface Env {
   LIKES: KVNamespaceLike;
   ASSETS: AssetsLike;
+  /** Secret for GET /api/stats. Set with `npx wrangler secret put STATS_KEY`. */
+  STATS_KEY?: string;
+}
+
+/* ---------------------------------------------------------------------------
+ * Conversion counter
+ *
+ * POST /api/event { action, location } adds 1 to a per-day counter in KV:
+ *   conv:<YYYY-MM-DD>:<action>:<location>
+ * Only these actions are accepted (they match src/utils/conversion.ts), and
+ * nothing about the visitor is stored: no IP, no cookie, no user agent.
+ * The count also goes into the key's metadata so /api/stats can read every
+ * total with list() alone.
+ *
+ * GET /api/stats?days=30 with `Authorization: Bearer <STATS_KEY>` returns the
+ * totals. The /stats/ page is a small front end for it.
+ * ------------------------------------------------------------------------- */
+const CONVERSION_ACTIONS = new Set([
+  'whatsapp_click',
+  'contact_email_prepare',
+  'booking_email_prepare',
+  'booking_page_open',
+]);
+const LOCATION_RE = /^[a-z0-9_]{1,48}$/;
+const ALLOWED_ORIGINS = new Set(['https://bengula.co.ke', 'http://localhost:8788', 'http://localhost:5173']);
+const CONV_KEY = (day: string, action: string, location: string) => `conv:${day}:${action}:${location}`;
+const today = () => new Date().toISOString().slice(0, 10); // UTC day
+
+async function recordConversion(request: Request, env: Env): Promise<Response> {
+  // Only the site itself may post events (browsers always send Origin on POST).
+  const origin = request.headers.get('origin');
+  if (!origin || !ALLOWED_ORIGINS.has(origin)) return json({ error: 'forbidden' }, 403);
+  if (Number(request.headers.get('content-length') ?? '0') > 512) return json({ error: 'too large' }, 413);
+
+  let body: { action?: unknown; location?: unknown };
+  try {
+    body = JSON.parse(await request.text());
+  } catch {
+    return json({ error: 'invalid body' }, 400);
+  }
+  const action = typeof body.action === 'string' ? body.action : '';
+  const location = typeof body.location === 'string' ? body.location : '';
+  if (!CONVERSION_ACTIONS.has(action) || !LOCATION_RE.test(location)) return json({ error: 'invalid event' }, 400);
+
+  const key = CONV_KEY(today(), action, location);
+  const current = parseInt((await env.LIKES.get(key)) ?? '0', 10) || 0;
+  const next = current + 1;
+  await env.LIKES.put(key, String(next), { metadata: { n: next } });
+  return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } });
+}
+
+/** Constant-time comparison, so the key can't be guessed from response timing. */
+async function sameSecret(given: string, expected: string): Promise<boolean> {
+  const enc = new TextEncoder();
+  const [a, b] = await Promise.all([
+    crypto.subtle.digest('SHA-256', enc.encode(given)),
+    crypto.subtle.digest('SHA-256', enc.encode(expected)),
+  ]);
+  const x = new Uint8Array(a), y = new Uint8Array(b);
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+  return diff === 0;
+}
+
+async function conversionStats(request: Request, url: URL, env: Env): Promise<Response> {
+  if (!env.STATS_KEY) return json({ error: 'stats are not set up: run `npx wrangler secret put STATS_KEY`' }, 503);
+  const auth = request.headers.get('authorization') ?? '';
+  const given = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+  if (!given || !(await sameSecret(given, env.STATS_KEY))) return json({ error: 'unauthorized' }, 401);
+
+  const days = Math.min(365, Math.max(1, parseInt(url.searchParams.get('days') ?? '30', 10) || 30));
+  const since = new Date(Date.now() - (days - 1) * 864e5).toISOString().slice(0, 10);
+
+  const rows: { day: string; action: string; location: string; count: number }[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await env.LIKES.list({ prefix: 'conv:', cursor, limit: 1000 });
+    for (const k of page.keys) {
+      const [, day, action, location] = k.name.split(':');
+      if (!day || day < since) continue;
+      const meta = k.metadata as { n?: number } | undefined;
+      const count = typeof meta?.n === 'number' ? meta.n : parseInt((await env.LIKES.get(k.name)) ?? '0', 10) || 0;
+      rows.push({ day, action, location, count });
+    }
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+
+  rows.sort((a, b) => b.day.localeCompare(a.day) || b.count - a.count);
+  return json({ since, days, rows });
 }
 
 // Article ids are lowercase slugs (see content/<section>/<id>.md).
@@ -96,6 +192,16 @@ export default {
     const moved = REDIRECTS[url.pathname];
     if (moved) {
       return Response.redirect(new URL(moved + url.search, url.origin).toString(), 301);
+    }
+
+    if (url.pathname === '/api/event') {
+      if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+      return recordConversion(request, env);
+    }
+
+    if (url.pathname === '/api/stats') {
+      if (request.method !== 'GET') return json({ error: 'method not allowed' }, 405);
+      return conversionStats(request, url, env);
     }
 
     if (url.pathname === '/api/likes') {

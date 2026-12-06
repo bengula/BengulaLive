@@ -21,4 +21,17 @@ export function trackConversion(action: ConversionAction, location: string) {
   analyticsWindow.dataLayer?.push(event);
   analyticsWindow.gtag?.('event', action, { conversion_location: location });
   window.dispatchEvent(new CustomEvent('bengula:conversion', { detail: event }));
+
+  // Count it in the site's own Worker (worker/index.ts, "Conversion counter").
+  // sendBeacon survives the page being left, which is exactly what a WhatsApp
+  // or mailto click does. Totals are on the private /stats/ page.
+  try {
+    const payload = JSON.stringify({ action, location });
+    const sent = navigator.sendBeacon?.('/api/event', new Blob([payload], { type: 'text/plain' }));
+    if (!sent) {
+      void fetch('/api/event', { method: 'POST', body: payload, keepalive: true }).catch(() => {});
+    }
+  } catch {
+    // Never let measurement get in the way of the click itself.
+  }
 }
