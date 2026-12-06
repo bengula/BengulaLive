@@ -25,7 +25,7 @@
 // pulling in @cloudflare/workers-types. At runtime these are the real bindings.
 interface KVNamespaceLike {
   get(key: string): Promise<string | null>;
-  put(key: string, value: string, options?: { metadata?: unknown }): Promise<void>;
+  put(key: string, value: string, options?: { metadata?: unknown; expirationTtl?: number }): Promise<void>;
   list(options: { prefix?: string; cursor?: string; limit?: number }): Promise<{
     keys: { name: string; metadata?: unknown }[];
     list_complete: boolean;
@@ -38,8 +38,23 @@ interface AssetsLike {
 interface Env {
   LIKES: KVNamespaceLike;
   ASSETS: AssetsLike;
-  /** Secret for GET /api/stats. Set with `npx wrangler secret put STATS_KEY`. */
+  /** Secret for GET /api/stats and /api/messages. Set with `npx wrangler secret put STATS_KEY`. */
   STATS_KEY?: string;
+  /**
+   * Cloudflare Email Sending binding (send_email in wrangler.jsonc). Works once
+   * bengula.co.ke is onboarded to Email Sending and the destination inboxes are
+   * verified; until then sends fail and messages are still kept in KV.
+   */
+  EMAIL?: {
+    send(message: {
+      from: string | { email: string; name?: string };
+      to: string | string[];
+      subject: string;
+      text: string;
+      html?: string;
+      replyTo?: string | { email: string; name?: string };
+    }): Promise<{ messageId: string }>;
+  };
 }
 
 /* ---------------------------------------------------------------------------
@@ -102,11 +117,18 @@ async function sameSecret(given: string, expected: string): Promise<boolean> {
   return diff === 0;
 }
 
-async function conversionStats(request: Request, url: URL, env: Env): Promise<Response> {
+/** Null when the request carries the STATS_KEY; otherwise the error response to send. */
+async function requireStatsKey(request: Request, env: Env): Promise<Response | null> {
   if (!env.STATS_KEY) return json({ error: 'stats are not set up: run `npx wrangler secret put STATS_KEY`' }, 503);
   const auth = request.headers.get('authorization') ?? '';
   const given = auth.startsWith('Bearer ') ? auth.slice(7) : '';
   if (!given || !(await sameSecret(given, env.STATS_KEY))) return json({ error: 'unauthorized' }, 401);
+  return null;
+}
+
+async function conversionStats(request: Request, url: URL, env: Env): Promise<Response> {
+  const denied = await requireStatsKey(request, env);
+  if (denied) return denied;
 
   const days = Math.min(365, Math.max(1, parseInt(url.searchParams.get('days') ?? '30', 10) || 30));
   const since = new Date(Date.now() - (days - 1) * 864e5).toISOString().slice(0, 10);
@@ -127,6 +149,147 @@ async function conversionStats(request: Request, url: URL, env: Env): Promise<Re
 
   rows.sort((a, b) => b.day.localeCompare(a.day) || b.count - a.count);
   return json({ since, days, rows });
+}
+
+/* ---------------------------------------------------------------------------
+ * Site forms
+ *
+ * POST /api/form { form, fields, hp, ms } replaces the old "open your email
+ * app" forms. Every message is first saved in KV for 90 days (so nothing is
+ * lost if email sending is down or not set up yet), then emailed to the inbox
+ * the form belongs to, with Reply-To set to the visitor.
+ *
+ * Spam guards, invisible to people: same-site Origin only, a honeypot field
+ * (`hp`, hidden from people, filled by bots), a minimum time on the page
+ * (`ms`), an allow-list of fields per form, and length limits.
+ *
+ * GET /api/messages (STATS_KEY) lists the saved messages for the /stats/ page.
+ * ------------------------------------------------------------------------- */
+const INBOX = { work: 'business@bengula.co.ke', wealth: 'money@bengula.co.ke' };
+const FROM = { email: 'website@bengula.co.ke', name: 'Bengula Inc website' };
+const MESSAGE_TTL = 90 * 24 * 60 * 60; // seconds
+const EMAIL_RE = /^[^\s@<>"]{1,64}@[^\s@<>"]{1,190}\.[a-z]{2,24}$/i;
+
+type FieldRule = { max: number; required?: boolean; email?: boolean };
+const FORMS: Record<string, { to: string; label: string; fields: Record<string, FieldRule> }> = {
+  contact: {
+    to: INBOX.work,
+    label: 'Website enquiry',
+    fields: { name: { max: 120, required: true }, email: { max: 254, required: true, email: true }, subject: { max: 200 }, message: { max: 5000, required: true } },
+  },
+  newsletter: {
+    to: INBOX.wealth,
+    label: 'Newsletter sign-up (The Sovereign Ledger)',
+    fields: { email: { max: 254, required: true, email: true } },
+  },
+  investment: {
+    to: INBOX.wealth,
+    label: 'Private investment enquiry',
+    fields: { name: { max: 120, required: true }, email: { max: 254, required: true, email: true }, topic: { max: 120, required: true }, message: { max: 5000 } },
+  },
+  booking: {
+    to: INBOX.wealth,
+    label: 'Consultation request',
+    fields: {
+      reference: { max: 20, required: true }, service: { max: 160, required: true }, name: { max: 120, required: true },
+      email: { max: 254, required: true, email: true }, date: { max: 20, required: true }, time: { max: 20, required: true }, notes: { max: 5000 },
+    },
+  },
+};
+
+const clean = (v: unknown, max: number) =>
+  typeof v === 'string' ? v.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, max) : '';
+const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim();
+const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+
+async function submitForm(request: Request, env: Env): Promise<Response> {
+  const origin = request.headers.get('origin');
+  if (!origin || !ALLOWED_ORIGINS.has(origin)) return json({ error: 'forbidden' }, 403);
+  if (Number(request.headers.get('content-length') ?? '0') > 16_000) return json({ error: 'too large' }, 413);
+
+  let body: { form?: unknown; fields?: Record<string, unknown>; hp?: unknown; ms?: unknown };
+  try {
+    body = JSON.parse(await request.text());
+  } catch {
+    return json({ error: 'invalid body' }, 400);
+  }
+  const spec = typeof body.form === 'string' ? FORMS[body.form] : undefined;
+  if (!spec || !body.fields || typeof body.fields !== 'object') return json({ error: 'unknown form' }, 400);
+
+  // Bots: a filled honeypot or an instant submit gets a quiet "ok" and is dropped.
+  if ((typeof body.hp === 'string' && body.hp.trim()) || typeof body.ms !== 'number' || body.ms < 2500) {
+    return json({ ok: true });
+  }
+
+  const fields: Record<string, string> = {};
+  for (const [name, rule] of Object.entries(spec.fields)) {
+    const value = clean(body.fields[name], rule.max);
+    if (rule.required && !value) return json({ error: `missing ${name}` }, 400);
+    if (rule.email && value && !EMAIL_RE.test(value)) return json({ error: 'invalid email' }, 400);
+    if (value) fields[name] = value;
+  }
+
+  const form = body.form as string;
+  const at = new Date().toISOString();
+  const id = `${at}:${crypto.randomUUID().slice(0, 8)}`;
+  const who = fields.name || fields.email;
+  const subject = oneLine(
+    form === 'contact' && fields.subject ? `${fields.subject} (from ${who})`
+    : form === 'booking' ? `${spec.label}: ${fields.service} [${fields.reference}]`
+    : form === 'investment' ? `${spec.label}: ${fields.topic}`
+    : `${spec.label}: ${fields.email}`,
+  ).slice(0, 200);
+
+  // 1. Keep it, whatever happens to the email.
+  const record = { id, form, to: spec.to, subject, fields, at, emailed: false };
+  await env.LIKES.put(`msg:${id}`, JSON.stringify(record), {
+    expirationTtl: MESSAGE_TTL,
+    metadata: { form, subject, at, emailed: false },
+  });
+
+  // 2. Email it to the right inbox, Reply-To the visitor.
+  const lines = Object.entries(fields).map(([k, v]) => `${k[0].toUpperCase()}${k.slice(1)}: ${v.includes('\n') ? '\n' + v : v}`);
+  const text = `${spec.label} from bengula.co.ke\n\n${lines.join('\n')}\n\nReceived ${at} (UTC). Reply to this email to answer ${who}.`;
+  const html =
+    `<p><strong>${escapeHtml(spec.label)}</strong> from bengula.co.ke</p><table cellpadding="6" style="border-collapse:collapse">` +
+    Object.entries(fields)
+      .map(([k, v]) => `<tr><td style="vertical-align:top;color:#64748B">${escapeHtml(k)}</td><td style="white-space:pre-wrap">${escapeHtml(v)}</td></tr>`)
+      .join('') +
+    `</table><p style="color:#64748B">Received ${escapeHtml(at)} (UTC). Reply to this email to answer ${escapeHtml(who)}.</p>`;
+
+  let emailed = false;
+  if (env.EMAIL) {
+    try {
+      await env.EMAIL.send({ from: FROM, to: spec.to, subject, text, html, replyTo: fields.email ? { email: fields.email, name: fields.name } : undefined });
+      emailed = true;
+    } catch (error) {
+      console.error('form email failed', (error as { code?: string }).code ?? String(error));
+    }
+  }
+  if (emailed) {
+    await env.LIKES.put(`msg:${id}`, JSON.stringify({ ...record, emailed }), {
+      expirationTtl: MESSAGE_TTL,
+      metadata: { form, subject, at, emailed },
+    });
+  }
+  return json({ ok: true, emailed });
+}
+
+async function listMessages(request: Request, env: Env): Promise<Response> {
+  const denied = await requireStatsKey(request, env);
+  if (denied) return denied;
+  const keys: string[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await env.LIKES.list({ prefix: 'msg:', cursor, limit: 1000 });
+    keys.push(...page.keys.map((k) => k.name));
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  keys.sort().reverse(); // ids start with the ISO time: newest first
+  const messages = (await Promise.all(keys.slice(0, 200).map((k) => env.LIKES.get(k))))
+    .filter((v): v is string => !!v)
+    .map((v) => JSON.parse(v));
+  return json({ count: keys.length, messages });
 }
 
 // Article ids are lowercase slugs (see content/<section>/<id>.md).
@@ -202,6 +365,16 @@ export default {
     if (url.pathname === '/api/stats') {
       if (request.method !== 'GET') return json({ error: 'method not allowed' }, 405);
       return conversionStats(request, url, env);
+    }
+
+    if (url.pathname === '/api/form') {
+      if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+      return submitForm(request, env);
+    }
+
+    if (url.pathname === '/api/messages') {
+      if (request.method !== 'GET') return json({ error: 'method not allowed' }, 405);
+      return listMessages(request, env);
     }
 
     if (url.pathname === '/api/likes') {
