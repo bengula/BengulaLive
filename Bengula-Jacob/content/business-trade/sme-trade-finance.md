@@ -8,7 +8,7 @@ author:
   role: Founder, Bengula Inc.
   avatar: /images/jacob.jpg
 date: 2026-03-11
-coverImage: https://loremflickr.com/1600/900/shipping,container?lock=2006
+coverImage: https://images.pexels.com/photos/6595779/pexels-photo-6595779.jpeg?auto=compress&cs=tinysrgb&w=1600
 ---
 
 ![Banknotes and a calculator on a table](https://images.pexels.com/photos/6694543/pexels-photo-6694543.jpeg?auto=compress&cs=tinysrgb&w=1200 "Trade finance matches the structure of the money to the structure of the deal. Photo: Pexels")

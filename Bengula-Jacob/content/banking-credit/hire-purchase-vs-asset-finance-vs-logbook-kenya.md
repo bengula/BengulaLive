@@ -8,7 +8,7 @@ author:
   name: Bengula Jacob
   role: Relationship Manager & Founder of Bengula Inc.
   avatar: /images/jacob.jpg
-coverImage: https://loremflickr.com/1600/900/car,finance?lock=2011
+coverImage: https://images.pexels.com/photos/4173191/pexels-photo-4173191.jpeg?auto=compress&cs=tinysrgb&w=1600
 ---
 
 ![A hand holding a set of car keys](https://images.pexels.com/photos/97079/pexels-photo-97079.jpeg?auto=compress&cs=tinysrgb&w=1200 "The same set of keys can be bought with three quite different debts. The one you choose decides who owns the asset while you pay, and what a bad month costs you. Photo: Pexels")
