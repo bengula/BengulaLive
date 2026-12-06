@@ -23,23 +23,26 @@ import { siteConfig, whatsappHref } from '../data/siteConfig';
 import { keyRates } from '../data/cbkRates';
 import { openMailto } from '../utils/mailto';
 import { trackConversion } from '../utils/conversion';
+import { useSiteForm } from '../utils/forms';
 import Typewriter from './Typewriter';
 
 export default function HomeTab() {
   const [newsletterEmail, setNewsletterEmail] = useState('');
-  const [newsletterSuccess, setNewsletterSuccess] = useState(false);
+  const newsletterForm = useSiteForm();
 
-  const handleNewsletterSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    openMailto(siteConfig.contact.wealthEmail, 'Newsletter signup - The Sovereign Ledger', [
+  // Fallback only, if the Worker can't be reached.
+  const openNewsletterEmail = () =>
+    openMailto(siteConfig.contact.wealthEmail, 'Newsletter sign-up: The Sovereign Ledger', [
       'Please add me to The Sovereign Ledger newsletter.',
       '',
       `Email: ${newsletterEmail}`,
     ]);
 
-    setNewsletterSuccess(true);
-    setNewsletterEmail('');
+  const handleNewsletterSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newsletterForm.status === 'sending') return;
+    const ok = await newsletterForm.send('newsletter', { email: newsletterEmail });
+    if (ok) setNewsletterEmail('');
   };
 
   const metrics = [
@@ -393,16 +396,19 @@ export default function HomeTab() {
             </p>
           </div>
 
-          {newsletterSuccess ? (
-            <div className="bg-emerald-950/65 border border-emerald-900 p-6 rounded-xl text-center space-y-2 max-w-sm mx-auto">
+          {newsletterForm.status === 'sent' ? (
+            <div className="bg-emerald-950/65 border border-emerald-900 p-6 rounded-xl text-center space-y-2 max-w-sm mx-auto" role="status">
               <ShieldCheck className="w-10 h-10 text-emerald-400 mx-auto" />
-              <h3 className="text-xs font-bold text-emerald-300 uppercase tracking-widest block">Almost There</h3>
+              <h3 className="text-xs font-bold text-emerald-300 uppercase tracking-widest block">You Are on the List</h3>
               <p className="text-[11px] text-slate-200">
-                Your email app should have opened. Press send to confirm your subscription to The Sovereign Ledger.
+                Thank you. Your sign-up for The Sovereign Ledger has reached us.
               </p>
             </div>
           ) : (
+            <>
             <form onSubmit={handleNewsletterSubmit} className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto text-xs">
+              {/* Honeypot: hidden from people, filled by spam bots. */}
+              <input {...newsletterForm.honeypotProps} />
               <label htmlFor="newsletter-email-input" className="sr-only">Email address for The Sovereign Ledger</label>
               <input
                 id="newsletter-email-input"
@@ -415,11 +421,21 @@ export default function HomeTab() {
               />
               <button
                 type="submit"
-                className="sheen bg-violet-600 hover:bg-violet-500 text-white font-bold px-6 py-3 rounded-lg transition cursor-pointer text-xs uppercase tracking-wider shadow-lg shadow-violet-600/30"
+                disabled={newsletterForm.status === 'sending'}
+                className="sheen bg-violet-600 hover:bg-violet-500 disabled:opacity-60 disabled:cursor-wait text-white font-bold px-6 py-3 rounded-lg transition cursor-pointer text-xs uppercase tracking-wider shadow-lg shadow-violet-600/30"
               >
-                Subscribe
+                {newsletterForm.status === 'sending' ? 'Sending…' : 'Subscribe'}
               </button>
             </form>
+            {newsletterForm.status === 'failed' && (
+              <p className="text-[11px] text-amber-300 text-center mt-3" role="alert">
+                That did not go through.{' '}
+                <button type="button" onClick={openNewsletterEmail} className="font-bold underline cursor-pointer">
+                  Sign up from my email app instead
+                </button>
+              </p>
+            )}
+            </>
           )}
         </div>
       </section>

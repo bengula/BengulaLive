@@ -11,6 +11,7 @@ import { servicesList } from '../data/servicesData';
 import { siteConfig, whatsappHref } from '../data/siteConfig';
 import { openMailto } from '../utils/mailto';
 import { trackConversion } from '../utils/conversion';
+import { useSiteForm } from '../utils/forms';
 
 // Maps the iconName stored in servicesData to its lucide component.
 const serviceIcons: Record<string, React.ElementType> = {
@@ -31,11 +32,14 @@ export default function ServicesTab() {
   const [notes, setNotes] = useState('');
   const [bookingResult, setBookingResult] = useState<{ success: boolean; id?: string } | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
+  const booking = useSiteForm();
+  const [pendingRef, setPendingRef] = useState('');
 
   const services: ServiceDetail[] = servicesList;
 
-  const handleBookingSubmit = (e: React.FormEvent) => {
+  const handleBookingSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (booking.status === 'sending') return;
     if (!name || !email || !date || !time) {
       setErrorMsg("Please fill in all mandatory booking inputs.");
       return;
@@ -43,10 +47,28 @@ export default function ServicesTab() {
 
     setErrorMsg('');
 
-    // Static-host friendly: open a pre-filled email to Jacob's work inbox.
     const svcTitle = services.find(s => s.id === selectedService)?.title || selectedService;
-    const ref = "BNG-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+    const ref = pendingRef || "BNG-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+    setPendingRef(ref);
 
+    // Sent to the Worker (POST /api/form), which saves it and emails the wealth inbox.
+    const ok = await booking.send('booking', { reference: ref, service: svcTitle, name, email, date, time: `${time} (EAT)`, notes });
+    if (!ok) return; // the form shows the email-app fallback
+
+    trackConversion('booking_email_prepare', 'services_booking_form');
+    setBookingResult({ success: true, id: ref });
+    setPendingRef('');
+    setName('');
+    setEmail('');
+    setDate('');
+    setTime('');
+    setNotes('');
+  };
+
+  // Fallback only, if the Worker can't be reached: the old pre-filled email.
+  const openBookingEmail = () => {
+    const svcTitle = services.find(s => s.id === selectedService)?.title || selectedService;
+    const ref = pendingRef || "BNG-" + Math.random().toString(36).slice(2, 8).toUpperCase();
     openMailto(siteConfig.contact.wealthEmail, `Consultation request, ${svcTitle} [${ref}]`, [
       `Hello Jacob,`,
       ``,
@@ -64,14 +86,7 @@ export default function ServicesTab() {
       ``,
       `Sent from bengula.co.ke`,
     ]);
-    trackConversion('booking_email_prepare', 'services_booking_form');
-
-    setBookingResult({ success: true, id: ref });
-    setName('');
-    setEmail('');
-    setDate('');
-    setTime('');
-    setNotes('');
+    trackConversion('booking_email_prepare', 'services_booking_form_fallback');
   };
 
   const activeSvc = services.find(s => s.id === selectedService) || services[0];
@@ -190,9 +205,9 @@ export default function ServicesTab() {
               <CheckCircle className="w-6 h-6 text-emerald-600" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-base font-bold text-emerald-950">Booking Email Ready</h3>
+              <h3 className="text-base font-bold text-emerald-950">Booking Request Sent</h3>
               <p className="text-xs text-slate-600 leading-normal">
-                Your email app should have opened with the request pre-filled, just press <strong>send</strong> and Jacob's office will confirm your slot. If nothing opened, email <strong>{siteConfig.contact.workEmail}</strong> with your reference below.
+                Thank you. Your request has reached Jacob's office, which will confirm your slot by email. Keep the reference below in case you need to follow up.
               </p>
             </div>
             <div className="bg-slate-50 rounded-lg p-3 text-xs border border-slate-100 space-y-1 text-left font-mono text-slate-700 shadow-xs">
@@ -217,6 +232,8 @@ export default function ServicesTab() {
         ) : (
           // Booking Form View
           <form onSubmit={handleBookingSubmit} className="space-y-4">
+            {/* Honeypot: hidden from people, filled by spam bots. */}
+            <input {...booking.honeypotProps} />
             {errorMsg && (
               <div className="bg-red-50 border border-red-200 text-red-800 text-xs p-3 rounded-lg font-medium">
                 ⚠️ {errorMsg}
@@ -342,14 +359,24 @@ export default function ServicesTab() {
               />
             </div>
 
+            {booking.status === 'failed' && (
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-900 space-y-2" role="alert">
+                <p>Your booking request could not be sent just now. Nothing you entered has been lost.</p>
+                <button type="button" onClick={openBookingEmail} className="font-bold underline decoration-amber-900/40 cursor-pointer">
+                  Send it from my email app instead
+                </button>
+              </div>
+            )}
+
             {/* Professional Submit button */}
             <button
               id="submit-booking-form"
               type="submit"
-              className="w-full py-3 px-4 rounded-xl font-bold text-sm text-white bg-violet-800 hover:bg-violet-700 transition duration-300 flex items-center justify-center gap-2 cursor-pointer shadow-md"
+              disabled={booking.status === 'sending'}
+              className="w-full py-3 px-4 rounded-xl font-bold text-sm text-white bg-violet-800 hover:bg-violet-700 disabled:opacity-60 disabled:cursor-wait transition duration-300 flex items-center justify-center gap-2 cursor-pointer shadow-md"
             >
               <Send className="w-4 h-4" />
-              <span>Prepare Booking Request</span>
+              <span>{booking.status === 'sending' ? 'Sending…' : 'Send Booking Request'}</span>
             </button>
           </form>
         )}

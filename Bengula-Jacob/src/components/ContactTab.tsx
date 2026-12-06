@@ -9,29 +9,42 @@ import { siteConfig, telHref, whatsappHref } from '../data/siteConfig';
 import Seo from '../seo';
 import { openMailto } from '../utils/mailto';
 import { trackConversion } from '../utils/conversion';
+import { useSiteForm } from '../utils/forms';
 
 export default function ContactTab() {
   const [contactName, setContactName] = useState('');
   const [contactEmail, setContactEmail] = useState('');
   const [contactSubject, setContactSubject] = useState('');
   const [contactBody, setContactBody] = useState('');
-  const [contactSuccess, setContactSuccess] = useState(false);
+  const [sentTo, setSentTo] = useState('');
+  const contactForm = useSiteForm();
 
-  const handleContactSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    // Static-host friendly: open a pre-filled email instead of POSTing to a server.
+  // Fallback only: if the site can't reach the Worker, offer the visitor's email app.
+  const openContactEmail = () =>
     openMailto(siteConfig.contact.email, contactSubject || `Website enquiry from ${contactName}`, [
       `Name:  ${contactName}`,
       `Email: ${contactEmail}`,
       ``,
       contactBody,
       ``,
-      `Sent from the Bengula Jacob website.`,
+      `Sent from the Bengula Inc website.`,
     ]);
-    trackConversion('contact_email_prepare', 'contact_form');
 
-    setContactSuccess(true);
+  const handleContactSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (contactForm.status === 'sending') return;
+
+    // Sent to the Worker (POST /api/form), which saves it and emails our inbox.
+    const ok = await contactForm.send('contact', {
+      name: contactName,
+      email: contactEmail,
+      subject: contactSubject,
+      message: contactBody,
+    });
+    if (!ok) return; // the form shows the email-app fallback
+
+    trackConversion('contact_email_prepare', 'contact_form');
+    setSentTo(contactEmail);
     setContactName('');
     setContactEmail('');
     setContactSubject('');
@@ -142,21 +155,21 @@ export default function ContactTab() {
             Send a Short Enquiry
           </h2>
           <p className="text-xs text-slate-500 mt-1">
-            Four fields are enough to start. Your email app will open with the message ready to send.
+            Four fields are enough to start. Your message comes straight to our inbox, and we reply by email.
           </p>
         </div>
 
-        {contactSuccess ? (
-          <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-6 text-center space-y-3 py-10">
+        {contactForm.status === 'sent' ? (
+          <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-6 text-center space-y-3 py-10" role="status">
             <div className="w-12 h-12 bg-emerald-100/60 text-emerald-700 rounded-full flex items-center justify-center mx-auto border border-emerald-200/80 shadow-xs">
               <ShieldCheck className="w-6 h-6 text-emerald-600" />
             </div>
-            <h3 className="text-sm md:text-base font-bold text-emerald-900">Email Ready to Send</h3>
+            <h3 className="text-sm md:text-base font-bold text-emerald-900">Message Sent</h3>
             <p className="text-xs text-slate-600 leading-relaxed max-w-sm mx-auto font-normal">
-              Your email app should have opened with your message pre-filled, just press <strong>send</strong>. If nothing opened, email <strong>{siteConfig.contact.email}</strong> directly.
+              Thank you. Your message has reached our inbox, and we will reply to <strong>{sentTo}</strong>.
             </p>
             <button
-              onClick={() => setContactSuccess(false)}
+              onClick={() => contactForm.setStatus('idle')}
               className="text-xs text-blue-900 font-bold hover:text-blue-800 transition cursor-pointer pt-2 underline decoration-blue-900/40"
             >
               Send Another Message
@@ -164,6 +177,8 @@ export default function ContactTab() {
           </div>
         ) : (
           <form onSubmit={handleContactSubmit} className="space-y-4">
+            {/* Honeypot: hidden from people, filled by spam bots. */}
+            <input {...contactForm.honeypotProps} />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Name */}
               <div className="space-y-1">
@@ -222,13 +237,30 @@ export default function ContactTab() {
               />
             </div>
 
+            {contactForm.status === 'failed' && (
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-900 space-y-2" role="alert">
+                <p>Your message could not be sent just now. Nothing you typed has been lost.</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    openContactEmail();
+                    trackConversion('contact_email_prepare', 'contact_form_fallback');
+                  }}
+                  className="font-bold underline decoration-amber-900/40 cursor-pointer"
+                >
+                  Send it from my email app instead
+                </button>
+              </div>
+            )}
+
             {/* Submit */}
             <button
               id="submit-contact-form"
               type="submit"
-              className="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold text-xs py-3 rounded-xl transition flex justify-center items-center gap-2 cursor-pointer shadow-md"
+              disabled={contactForm.status === 'sending'}
+              className="w-full bg-blue-900 hover:bg-blue-800 disabled:opacity-60 disabled:cursor-wait text-white font-bold text-xs py-3 rounded-xl transition flex justify-center items-center gap-2 cursor-pointer shadow-md"
             >
-              <span>Prepare Enquiry Email</span>
+              <span>{contactForm.status === 'sending' ? 'Sending…' : 'Send Enquiry'}</span>
               <ChevronRight className="w-4.5 h-4.5" />
             </button>
           </form>

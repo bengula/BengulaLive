@@ -43,6 +43,15 @@ th{background:var(--midnight);color:#fff;font:11px "JetBrains Mono",ui-monospace
 td.n{text-align:right;font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
 th.n{text-align:right}
 tbody tr:nth-child(even) td{background:#FAF9FE}
+.msg{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.msg header{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.msg h3{margin:0;font-size:15px;color:var(--ink)}
+.msg time{font:12px "JetBrains Mono",ui-monospace,Consolas,monospace;color:var(--muted)}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--wash);color:var(--violet);margin-right:6px}
+.tag.ok{background:#D1FAE5;color:#047857}.tag.warn{background:#FEF3C7;color:#B45309}
+.msg dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:10px 0 0;font-size:14px}
+.msg dt{color:var(--muted)}.msg dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg a{color:var(--violet);font-weight:600}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px}
 [hidden]{display:none!important}
 </style>
@@ -72,6 +81,9 @@ tbody tr:nth-child(even) td{background:#FAF9FE}
     <div class="tablewrap"><table><thead><tr><th>Action</th><th>Where on the site</th><th class="n">Count</th></tr></thead><tbody id="byLoc"></tbody></table></div>
     <h2>By Day</h2>
     <div class="tablewrap"><table><thead><tr><th>Day (UTC)</th><th class="n">WhatsApp</th><th class="n">Email</th><th class="n">Booking</th><th class="n">Total</th></tr></thead><tbody id="byDay"></tbody></table></div>
+    <h2>Messages</h2>
+    <p class="note">Everything sent through the site's forms in the last 90 days, newest first. Each is also emailed to its inbox once email sending is set up; "Saved only" means it is here but was not emailed.</p>
+    <div id="messages"></div>
   </section>
 </main>
 <script>
@@ -84,7 +96,14 @@ const store = { get() { try { return sessionStorage.getItem('bengula.statsKey') 
 async function load() {
   const key = store.get(); if (!key) return;
   $('err').textContent = '';
-  const res = await fetch('/api/stats?days=' + $('days').value, { headers: { Authorization: 'Bearer ' + key }, cache: 'no-store' });
+  let res;
+  try {
+    res = await fetch('/api/stats?days=' + $('days').value, { headers: { Authorization: 'Bearer ' + key }, cache: 'no-store' });
+  } catch {
+    $('login').hidden = false;
+    $('err').textContent = 'Could not reach the site. Check your connection and try again.';
+    return;
+  }
   if (res.status === 401) { store.set(''); $('out').hidden = true; $('login').hidden = false; $('err').textContent = 'That key is not right.'; return; }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) { $('err').textContent = data.error || 'Could not load the totals.'; $('login').hidden = false; return; }
@@ -109,6 +128,23 @@ async function load() {
   $('byDay').innerHTML = Object.entries(byDay).sort((a, b) => b[0].localeCompare(a[0]))
     .map(([d, c]) => '<tr><td>' + esc(d) + '</td><td class="n">' + c.whatsapp + '</td><td class="n">' + c.email + '</td><td class="n">' + c.booking + '</td><td class="n">' + (c.whatsapp + c.email + c.booking) + '</td></tr>')
     .join('') || '<tr><td colspan="5">No conversions in this period yet.</td></tr>';
+  loadMessages(key);
+}
+
+const FORM_LABEL = { contact: 'Contact', newsletter: 'Newsletter', investment: 'Investment enquiry', booking: 'Booking' };
+async function loadMessages(key) {
+  const res = await fetch('/api/messages', { headers: { Authorization: 'Bearer ' + key }, cache: 'no-store' }).catch(() => null);
+  const data = res ? await res.json().catch(() => ({})) : {};
+  if (!res || !res.ok) { $('messages').innerHTML = '<p class="note">Could not load messages.</p>'; return; }
+  const list = data.messages || [];
+  $('messages').innerHTML = list.map((m) => {
+    const f = m.fields || {};
+    const reply = f.email ? '<a href="mailto:' + encodeURIComponent(f.email) + '?subject=' + encodeURIComponent('Re: ' + m.subject) + '">Reply</a>' : '';
+    const rows = Object.entries(f).map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>').join('');
+    return '<article class="msg"><header><h3>' + esc(m.subject) + '</h3><time>' + esc(new Date(m.at).toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' })) + '</time></header>'
+      + '<div style="margin-top:6px"><span class="tag">' + esc(FORM_LABEL[m.form] || m.form) + '</span><span class="tag ' + (m.emailed ? 'ok">Emailed to ' + esc(m.to) : 'warn">Saved only') + '</span>' + reply + '</div>'
+      + '<dl>' + rows + '</dl></article>';
+  }).join('') || '<p class="note">No messages yet.</p>';
 }
 
 $('f').addEventListener('submit', (e) => { e.preventDefault(); store.set($('key').value.trim()); $('key').value = ''; load(); });
