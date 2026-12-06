@@ -7,6 +7,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useParams, useLocation, useSearchParams, useLoaderData, Link } from 'react-router-dom';
 import { blogPosts } from '../data/blogData';
 import type { ArticleBody } from '../data/articles/loader';
+import { isHydrated, markHydrated } from '../utils/hydration';
 import { categoryImage } from '../data/media';
 import { getAuthorProfile } from '../data/authors';
 import { fetchCounts, getLikedIds, toggleLike } from '../data/likes';
@@ -133,9 +134,21 @@ export default function BlogTab() {
   // coming back from an article lands on the list the reader left rather than
   // on an unfiltered one. Written with `replace` so typing does not fill the
   // back button with one entry per keystroke.
+  //
+  // The prerendered /blog HTML is the unfiltered list (a static build has no
+  // query string). If the first browser render applied ?q= / ?category=, its
+  // markup would differ from that HTML and React would throw a hydration
+  // error (#418) and redraw the page. So the very first render after page load
+  // ignores the URL filters, and they apply one tick later. Later mounts (in-site
+  // navigation, when nothing is being hydrated) read them straight away.
   const [searchParams, setSearchParams] = useSearchParams();
-  const searchQuery = searchParams.get('q') ?? '';
-  const selectedCategory = searchParams.get('category') ?? 'All';
+  const [hydrated, setHydrated] = useState(isHydrated);
+  useEffect(() => {
+    markHydrated();
+    setHydrated(true);
+  }, []);
+  const searchQuery = hydrated ? searchParams.get('q') ?? '' : '';
+  const selectedCategory = hydrated ? searchParams.get('category') ?? 'All' : 'All';
 
   const updateFilters = (next: { q?: string; category?: string }) => {
     const params = new URLSearchParams(searchParams);

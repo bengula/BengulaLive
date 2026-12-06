@@ -15,6 +15,7 @@ import { activeNav } from './sections';
 import { organizationJsonLd } from './seo';
 import RateTicker from './components/RateTicker';
 import { trackConversion } from './utils/conversion';
+import { markHydrated } from './utils/hydration';
 
 /** Floating "back to top" control; appears once the page is meaningfully scrolled. */
 function BackToTopButton() {
@@ -127,6 +128,13 @@ export default function Layout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { pathname } = useLocation();
   const navigate = useNavigate();
+
+  // The prerendered page has hydrated: pages mounted from now on (in-site
+  // navigation) can read browser-only state such as the query string straight
+  // away. See utils/hydration.ts.
+  useEffect(() => {
+    markHydrated();
+  }, []);
 
   // Redirect legacy hash links (#blog/x, #author/x) to their new paths so
   // anything shared before this change still resolves.
