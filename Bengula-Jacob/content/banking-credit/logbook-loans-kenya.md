@@ -8,7 +8,7 @@ author:
   name: Bengula Jacob
   role: Relationship Manager & Founder of Bengula Inc.
   avatar: /images/jacob.jpg
-coverImage: https://loremflickr.com/1600/900/car,loan?lock=2013
+coverImage: https://images.pexels.com/photos/12969398/pexels-photo-12969398.jpeg?auto=compress&cs=tinysrgb&w=1600
 ---
 
 ![A hand holding a set of car keys](https://images.pexels.com/photos/97079/pexels-photo-97079.jpeg?auto=compress&cs=tinysrgb&w=1200 "You keep the keys and you keep driving. What changes is the legal interest registered against the vehicle, and that interest is what makes recovery fast. Photo: Pexels")
