@@ -14,6 +14,18 @@
   "compatibility_flags": [
     "nodejs_compat"
   ],
+  // Cloudflare Email Sending: the site forms (worker/index.ts "Site forms") email
+  // each message to its inbox. bengula.co.ke is onboarded (records live on
+  // cf-bounce.bengula.co.ke; the Zoho MX/SPF on the apex are untouched), and
+  // the two inboxes are verified destinations, which the free plan requires.
+  // Locked to one sender and the two inboxes, so nothing else can be emailed.
+  "send_email": [
+    {
+      "name": "EMAIL",
+      "allowed_sender_addresses": ["website@bengula.co.ke"],
+      "allowed_destination_addresses": ["business@bengula.co.ke", "money@bengula.co.ke"]
+    }
+  ],
   // KV store for article like counts (created via `wrangler kv namespace create LIKES`).
   "kv_namespaces": [
     {
