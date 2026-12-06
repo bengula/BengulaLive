@@ -4,8 +4,9 @@
  */
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { useParams, useLocation, useSearchParams, Link } from 'react-router-dom';
+import { useParams, useLocation, useSearchParams, useLoaderData, Link } from 'react-router-dom';
 import { blogPosts } from '../data/blogData';
+import type { ArticleBody } from '../data/articles/loader';
 import { categoryImage } from '../data/media';
 import { getAuthorProfile } from '../data/authors';
 import { fetchCounts, getLikedIds, toggleLike } from '../data/likes';
@@ -117,6 +118,16 @@ export default function BlogTab() {
   const location = useLocation();
   const currentActivePostId = id ?? null;
 
+  // The open article's Markdown body, from the build-time route loader
+  // (data/articles/loader.ts). Undefined on the /blog list, which has no loader.
+  const loaded = useLoaderData() as ArticleBody | null | undefined;
+  const articleContent = loaded && loaded.id === currentActivePostId ? loaded.content : '';
+
+  // Full-text search index (every article body as plain lowercased text). It is
+  // ~2.5 MB, so it is a separate file fetched only once someone searches;
+  // until it arrives, titles and summaries still match.
+  const [searchIndex, setSearchIndex] = useState<Record<string, string> | null>(null);
+
   // The search box and category live in the URL rather than in component state,
   // so a filtered view of the library can be linked and bookmarked, and so
   // coming back from an article lands on the list the reader left rather than
@@ -160,18 +171,31 @@ export default function BlogTab() {
     []
   );
 
+  // Fetch the full-text index the first time a search is typed.
+  useEffect(() => {
+    if (!searchQuery.trim() || searchIndex) return;
+    let cancelled = false;
+    import('virtual:article-search').then((mod) => {
+      if (!cancelled) setSearchIndex(mod.default);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [searchQuery, searchIndex]);
+
   // --- Filter and Search ---
   const filteredPosts = useMemo(() => {
+    const q = searchQuery.toLowerCase();
     return blogPosts.filter(post => {
-      const matchesSearch = post.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                            post.summary.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                            post.content.toLowerCase().includes(searchQuery.toLowerCase());
-      
+      const matchesSearch = post.title.toLowerCase().includes(q) ||
+                            post.summary.toLowerCase().includes(q) ||
+                            (searchIndex?.[post.id]?.includes(q) ?? false);
+
       const matchesCategory = selectedCategory === 'All' || post.category === selectedCategory;
 
       return matchesSearch && matchesCategory;
     });
-  }, [searchQuery, selectedCategory]);
+  }, [searchQuery, selectedCategory, searchIndex]);
 
   // A new search or category starts the list again from the top page.
   useEffect(() => {
@@ -190,17 +214,17 @@ export default function BlogTab() {
   const { body: articleBody, caption: coverCaption } = useMemo(() => {
     if (!activePost) return { body: '', caption: undefined };
     const cover = activePost.coverImage ?? categoryImage(activePost.category, 1200);
-    const lead = activePost.content.match(/^\s*!\[[^\]]*\]\((\S+?)(?:\s+"([^"]*)")?\)[ \t]*(?:\r?\n|$)/);
+    const lead = articleContent.match(/^\s*!\[[^\]]*\]\((\S+?)(?:\s+"([^"]*)")?\)[ \t]*(?:\r?\n|$)/);
     if (!lead || lead[1].split('?')[0] !== cover.split('?')[0]) {
-      return { body: activePost.content, caption: undefined };
+      return { body: articleContent, caption: undefined };
     }
-    return { body: activePost.content.slice(lead[0].length), caption: lead[2] };
-  }, [activePost]);
+    return { body: articleContent.slice(lead[0].length), caption: lead[2] };
+  }, [activePost, articleContent]);
 
   // Section headings of the open article, used by the contents rail.
   const headings = useMemo(
-    () => (activePost ? extractHeadings(activePost.content) : []),
-    [activePost]
+    () => (activePost ? extractHeadings(articleContent) : []),
+    [activePost, articleContent]
   );
 
   // Heading renderers that stamp the very ids the contents rail links to, so a
@@ -414,19 +438,25 @@ export default function BlogTab() {
                   <div className="flex items-center gap-3">
                     {/* Stacked avatars — one per author (photo if set, else a fallback icon) */}
                     <div className="flex -space-x-3">
-                      {[activePost.author, ...(activePost.coAuthors ?? [])].map((a, i) =>
-                        a.avatar ? (
+                      {[activePost.author, ...(activePost.coAuthors ?? [])].map((a, i) => {
+                        // Prefer the author profile's right-sized photo: article
+                        // frontmatter points at the full-size originals.
+                        const avatar = getAuthorProfile(a.name)?.avatar ?? a.avatar;
+                        return avatar ? (
                           <img
                             key={i}
-                            src={a.avatar}
+                            src={avatar}
                             alt={a.name}
+                            width={40}
+                            height={40}
                             loading="lazy"
+                            decoding="async"
                             className="w-10 h-10 rounded-full object-cover border-2 border-white shadow-xs bg-slate-100"
                           />
                         ) : (
                           <UserCircle2 key={i} className="w-10 h-10 text-slate-400 bg-white rounded-full border-2 border-white" />
-                        )
-                      )}
+                        );
+                      })}
                     </div>
                     <div>
                       <p className="text-sm font-bold text-slate-800 flex flex-wrap items-center gap-x-1">

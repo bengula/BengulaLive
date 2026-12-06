@@ -25,6 +25,7 @@ import LegalPage from './components/LegalPage';
 import NotFound from './components/NotFound';
 
 import { allArticles } from './data/articles';
+import { articleLoader } from './data/articles/loader';
 import { authorProfiles } from './data/authors';
 
 export const routes: RouteRecord[] = [
@@ -48,6 +49,9 @@ export const routes: RouteRecord[] = [
       {
         path: 'blog/:id',
         element: <BlogTab />,
+        // Build-time only: puts the article body into this page's HTML and a
+        // per-page JSON file, keeping it out of the JavaScript bundle.
+        loader: articleLoader,
         getStaticPaths: () => allArticles.map((a) => `/blog/${a.id}`),
       },
       { path: 'authors', element: <AuthorsTab /> },

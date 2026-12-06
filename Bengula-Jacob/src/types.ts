@@ -18,7 +18,13 @@ export interface BlogPost {
   id: string;
   title: string;
   summary: string;
-  content: string; // Markdown supported content
+  /**
+   * Root-relative path of the Markdown file, e.g. "/content/investing/x.md".
+   * The body itself is NOT on this object (it would put ~3 MB into the browser
+   * bundle): the article page gets it from the build-time route loader in
+   * data/articles/loader.ts, and blog search uses `virtual:article-search`.
+   */
+  source: string;
   category: ArticleCategory;
   coverImage?: string;  // optional — own cover (Unsplash URL or /images/... path); falls back to the category photo
   author: Author;       // primary author

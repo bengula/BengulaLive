@@ -7,7 +7,8 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import yaml from "js-yaml";
-import * as Icons from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { CARD_ICONS, FALLBACK_CARD_ICON } from "./cardIcons";
 import FinancialInclusionScore from "../components/FinancialInclusionScore";
 
 const MERMAID_CDN_URL = "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
@@ -508,8 +509,10 @@ function TaskListItem({ children }: { children: React.ReactNode }) {
 function DynamicIcon({ name, className }: { name?: string; className?: string }) {
   if (!name) return null;
 
-  const allIcons = Icons as Record<string, any>;
-  
+  // Only the icons listed in ./cardIcons.ts (importing all of Lucide added
+  // ~1.4 MB to the bundle). `npm run validate` rejects card icons not listed.
+  const allIcons: Record<string, React.ComponentType<{ className?: string }>> = CARD_ICONS;
+
   // 1. Try exact match
   let IconComponent = allIcons[name];
 
@@ -534,7 +537,7 @@ function DynamicIcon({ name, className }: { name?: string; className?: string })
   }
 
   if (!IconComponent) {
-    IconComponent = allIcons.HelpCircle || allIcons.HelpCircleIcon;
+    IconComponent = FALLBACK_CARD_ICON;
   }
 
   return <IconComponent className={className} />;
@@ -614,7 +617,7 @@ function MarkdownCards({ cards }: { cards: CardData[] }) {
             {linkText && linkUrl && (
               <div className={`text-xs font-bold flex items-center gap-1 pt-6 transition duration-300 ${style.link}`}>
                 <span>{linkText}</span>
-                <Icons.ChevronRight className="w-4 h-4 transform group-hover:translate-x-1 transition-transform" />
+                <ChevronRight className="w-4 h-4 transform group-hover:translate-x-1 transition-transform" />
               </div>
             )}
           </>
