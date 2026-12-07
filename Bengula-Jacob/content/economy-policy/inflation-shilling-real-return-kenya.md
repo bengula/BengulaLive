@@ -189,6 +189,7 @@ So do three things. Run the stack on anything you are offered before you accept 
 - [Advanced DhowCSD Strategies: A T-Bill Ladder](/blog/advanced-dhowcsd-t-bill-ladder) for the practical route from a savings account to a bill.
 - [Offshore Investing and Foreign ETFs](/blog/foreign-etfs-offshore-investing-kenya) for the currency component of foreign returns.
 - [Hedging USD/KES for Kenyan Exporters](/blog/usd-shilling-hedging) for the business version of the currency problem.
+- [Kenya Is Now an Oil Producer](/blog/kenya-oil-producer-turkana-crude-money) for why Turkana crude will not move the shilling or your fuel bill yet, and what would.
 - [You Can't Save Your Way Out of Poverty](/insights/6-saving-vs-wealth) for why income and ownership matter alongside yield.
 
 ### References

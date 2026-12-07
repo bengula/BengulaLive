@@ -183,6 +183,7 @@ So read the shape before the number, convert the spread into shillings before de
 - [Kenyan Treasury Bonds Demystified](/blog/kb-bond-guide-2026) for structuring a bond portfolio once you have DhowCSD access.
 - [The MMF Stress Test](/blog/mmf-stress-test-kenya) for the funds that hold this paper on your behalf.
 - [Building a Monthly Income Engine](/blog/monthly-income-engine-kenya) for turning laddered maturities into regular income.
+- [Kenya Is Now an Oil Producer](/blog/kenya-oil-producer-turkana-crude-money) for the energy milestone and why, at this scale, it does not reprice the curve.
 
 ### References
 

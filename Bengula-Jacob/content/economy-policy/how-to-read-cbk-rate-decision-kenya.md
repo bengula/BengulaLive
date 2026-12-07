@@ -180,6 +180,7 @@ So the next time the announcement comes, do three things. Read the reasoning rat
 - [The MMF Stress Test](/blog/mmf-stress-test-kenya) for reading what a money market fund really holds.
 - [How Banks Actually Make Money](/blog/how-banks-actually-make-money-kenya) for the spread between 14.39% and 3.53%.
 - [Advanced DhowCSD Strategies: A T-Bill Ladder](/blog/advanced-dhowcsd-t-bill-ladder) for the practical route into policy-tracking instruments.
+- [Kenya Is Now an Oil Producer](/blog/kenya-oil-producer-turkana-crude-money) for whether Turkana crude changes the macro picture the CBK is reading (short answer: not yet).
 
 ### References
 
