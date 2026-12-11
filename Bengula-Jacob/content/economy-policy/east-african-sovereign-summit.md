@@ -61,6 +61,7 @@ The headline is simple and worth repeating to every saver: **the door is now ope
 - [Sovereign Debt Explained](/blog/sovereign-debt-explained). Treasury Bills vs Bonds, bidding, and DhowCSD.
 - [Kenyan Treasury Bonds Demystified](/blog/kb-bond-guide-2026). Building a tax-free IFB ladder.
 - [The Future of MMFs in Kenya](/blog/future-mmfs-kenya). Where liquid cash should sit.
+- [The Resource Curse and Kenya's Sovereign Wealth Fund](/blog/resource-curse-sovereign-wealth-fund-kenya). How Kenya plans to save its new oil revenue, and the governance that decides if it works.
 
 ### References
 - [Central Bank of Kenya, DhowCSD](https://dhowcsd.centralbank.go.ke/)

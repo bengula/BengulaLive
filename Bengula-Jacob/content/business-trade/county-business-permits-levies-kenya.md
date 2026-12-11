@@ -197,6 +197,7 @@ The county layer is not going away, and the fees will keep moving with each coun
 - [Tax, Compliance, and Cash for Earners and SMEs](/blog/tax-compliance-cash-kenya-guide) for the full compliance calendar.
 - [Data Protection for Kenyan SMEs](/blog/data-protection-smes-odpc-kenya) for the other compliance obligation SMEs most often skip.
 - [The Complete SME Finance Handbook for Kenya](/blog/sme-finance-handbook-kenya) for the cornerstone this piece supports.
+- [The Resource Curse and Kenya's Sovereign Wealth Fund](/blog/resource-curse-sovereign-wealth-fund-kenya) for the county and community share of oil revenue, the devolution angle on resource money.
 
 ### References
 

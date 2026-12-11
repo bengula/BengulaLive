@@ -191,6 +191,7 @@ And domestic oil is not one of those levers, not yet. Kenya exports its new Turk
 - [Positioning a Portfolio Through the CBR Cycle](/blog/cbr-cycle-portfolio-positioning-kenya) for investing through the inflation and rate swings fuel helps drive.
 - [Hedging USD/KES for Kenyan Exporters](/blog/usd-shilling-hedging) and [SME Fees and FX Spreads](/blog/sme-transaction-fees-fx-spreads-kenya) for managing fuel and dollar exposure in a business.
 - [How to Evaluate Any Investment Opportunity](/blog/evaluate-investment-opportunity-kenya) for judging energy stories on the numbers, not the hype.
+- [The Resource Curse and Kenya's Sovereign Wealth Fund](/blog/resource-curse-sovereign-wealth-fund-kenya) for where the oil revenue goes once it is earned, and whether it is saved.
 
 ### References
 

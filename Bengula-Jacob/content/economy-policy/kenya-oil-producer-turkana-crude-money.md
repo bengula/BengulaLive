@@ -164,6 +164,7 @@ So mark the milestone, and then go back to the fundamentals that actually determ
 ### Related Reading
 
 - [What Moves Kenyan Fuel Prices](/blog/kenya-fuel-prices-shilling-brent-taxes) for the four-part pump-price formula, and why domestic crude is in none of it.
+- [The Resource Curse and Kenya's Sovereign Wealth Fund](/blog/resource-curse-sovereign-wealth-fund-kenya) for whether the oil money will ever reach ordinary Kenyans, and the fund built to make it.
 - [Inflation, the Shilling, and Your Real Return](/blog/inflation-shilling-real-return-kenya) for the forces that actually move the currency and prices.
 - [How to Read a CBK Rate Decision](/blog/how-to-read-cbk-rate-decision-kenya) and [The Kenyan Yield Curve Explained](/blog/kenyan-yield-curve-explained) for the macro picture oil sits inside.
 - [How to Evaluate Any Investment Opportunity](/blog/evaluate-investment-opportunity-kenya) for the neutral tests to apply before chasing any commodity story.
