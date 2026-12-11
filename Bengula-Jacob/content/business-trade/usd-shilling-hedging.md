@@ -102,6 +102,7 @@ To prevent emotional, speculative decision-making in the treasury department, ex
 - [SME Trade Finance & Supply-Chain Optimization in Frontier Markets](/blog/sme-trade-finance). Structure and choose between factoring, LCs, and LPO financing.
 - [SME Packager Margin Optimization: Fixing the Cash-Flow Squeeze](/blog/sme-packager-optimization). Fix the underlying product pricing and cost structures that currency fluctuations disrupt.
 - [CBK Diaspora Bond Access: A Guide to DhowCSD for Overseas Kenyans](/blog/cbk-diaspora-bond-access). Read about remittance routing and transaction FX spreads for moving foreign currency to Kenya.
+- [What Moves Kenyan Fuel Prices](/blog/kenya-fuel-prices-shilling-brent-taxes). How the shilling multiplies the fuel and dollar-import bill that every business ultimately pays.
 
 ---
 

@@ -190,6 +190,7 @@ So do three things. Run the stack on anything you are offered before you accept 
 - [Offshore Investing and Foreign ETFs](/blog/foreign-etfs-offshore-investing-kenya) for the currency component of foreign returns.
 - [Hedging USD/KES for Kenyan Exporters](/blog/usd-shilling-hedging) for the business version of the currency problem.
 - [Kenya Is Now an Oil Producer](/blog/kenya-oil-producer-turkana-crude-money) for why Turkana crude will not move the shilling or your fuel bill yet, and what would.
+- [What Moves Kenyan Fuel Prices](/blog/kenya-fuel-prices-shilling-brent-taxes) for how the shilling multiplies the fuel bill, and the nine taxes on every litre.
 - [You Can't Save Your Way Out of Poverty](/insights/6-saving-vs-wealth) for why income and ownership matter alongside yield.
 
 ### References

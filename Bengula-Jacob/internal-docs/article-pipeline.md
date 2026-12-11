@@ -1,14 +1,29 @@
 # Bengula Article Pipeline
 
 Internal planning document. Not deployed (internal-docs is excluded from the build).
-Last updated: 1 November 2026.
+Last updated: 11 December 2026.
 
 House rules for every piece (from the Brand & Editorial Style Guide v2.0 plus owner overrides):
 - Title Case headings, no em dashes, British/Kenyan spelling, "KES" never "KSh" or "Kshs".
 - Every rate dated and sourced. Verbatim disclaimers from Section 8 where advice-adjacent.
 - **Tax source hierarchy (owner ruling, 1 Aug 2026): KRA is the authority and its published word is final.** Advisory firms, law-firm blogs and commentators do not override it. Only a court judgment or a Tax Appeals Tribunal decision does, and where one exists, cite it. Where sources conflict, publish KRA's figure as the position and note the disagreement in a sentence. Do **not** stall an article over a conflict again.
 - Absa frontline experience may inform content; never republish internal Absa material or imply Absa endorses Bengula.
-- Cover/inline images: use a direct CDN URL from Pexels or Unsplash by default. ~~LoremFlickr is an approved topic-tagged, locked fallback for a duplicate cover only~~ **struck 20 September 2026: it degraded to serving one identical generic image across different topic tags and lock values, and had silently done so on four live covers. There is no fallback CDN. A duplicate cover is resolved by sourcing a different photograph from Pexels or Unsplash.** Cloudinary is for Bengula-owned/licensed imagery; Wikimedia Commons requires recorded licence and attribution. Every live cover must be topical and distinct. Never use random-image CDNs such as Picsum or a photo page URL. Tables as GFM markdown (inline-styled HTML gets sanitised). Mermaid diagrams and KaTeX formula boxes are supported.
+- Cover/inline images:
+  - Use a direct CDN URL from Pexels or Unsplash by default. Preserve a
+    relevant existing cover unless it is duplicated, broken, or no longer
+    fits the article.
+  - For a duplicate, source a different real photograph from Pexels or
+    Unsplash. Do not use topic-query or random-image services as a shortcut.
+  - ~~LoremFlickr is an approved topic-tagged, locked fallback for a duplicate
+    cover only~~ **struck 20 September 2026:** it degraded to serving one
+    identical generic image across different topic tags and lock values, and
+    had silently done so on four live covers. It is not an approved fallback.
+  - Cloudinary is for Bengula-owned/licensed imagery; Wikimedia Commons
+    requires recorded licence and attribution. Every live cover must be topical
+    and distinct. Never use random-image CDNs such as Picsum or a photo page
+    URL.
+  - Tables as GFM markdown (inline-styled HTML gets sanitised). Mermaid
+    diagrams and KaTeX formula boxes are supported.
 - Signature sections where they fit: Key Insight, Risk Factors, Decision Framework, Bengula View.
 
 Status legend: **Ready** (write any time), **Adjust** (fits after the noted angle change), **Blocked** (needs a prerequisite first).
@@ -881,14 +896,24 @@ The written backlog is empty again. **KESONIA loan pricing** remains the only bl
 
 Seeded by **Kenya's first commercial crude oil production**, launched by President Ruto at the Amosing field, Turkana, on **2 December 2026** (14 years after the 2012 South Lokichar discovery). The library has no energy/commodities macro cluster, so this is genuinely new ground. Folder `economy-policy/`, category **Rates & Policy** unless noted. Sourcing is live news (date every figure; sources conflict on the money numbers, so attribute each).
 
+### Delivery Board (11 December 2026)
+
+| Stage | ID | Article | Working status / next action |
+|---|---|---|---|
+| **Next to write** | R6-3 | The Resource Curse and the Case for a Sovereign Wealth Fund | Write after the fuel-price explainer. Confirm Petroleum Act revenue-sharing, cost-recovery rules, and any current implementing regulations before drafting. |
+| **Next to write** | R6-2 | Can You Invest in Kenyan Oil? KPC, Gulf Energy, and the Listed Proxies | Write after R6-3. Recheck the KPC ownership and court position on the day of publication. |
+| **Committed - pending deploy** | R6-4 | What Moves Kenyan Fuel Prices: Brent, the Shilling, Taxes, and Why Turkana Oil Won't Help Yet | Live in repo as `kenya-fuel-prices-shilling-brent-taxes`. Checks complete (id/category/em-dash/KSh/cards/links all pass), reverse links wired, committed to main. Run `npm run build && wrangler deploy` to go live; re-date the EPRA cycle on refresh (current figures are the 15 Nov-14 Dec 2026 cycle). |
+| **Deployed** | R6-1 | Kenya Is Now an Oil Producer: What Turkana Crude Means for Your Money | Live as `kenya-oil-producer-turkana-crude-money` since 6 December 2026. |
+| **Backlog / decision required** | R6-5 | Petroleum Revenue, Devolution, and the Turkana County Share | Fold into R6-3 unless verification shows enough distinct, practical county-finance ground for a standalone piece. |
+
 | ID | Working Title | Verdict | Notes |
 |---|---|---|---|
-| R6-1 | Kenya Is Now an Oil Producer: What Turkana Crude Means for Your Money | **Shipped 6 December 2026** | Published as [kenya-oil-producer-turkana-crude-money] (economy-policy/, Rates & Policy, ~4,000 words). The finance-lens explainer: **scale reality** (20,000 bpd phase 1 → 50,000 by 2032, a fraction of the 100,000+ bpd Kenya consumes); **trucked not piped** (~100 heated tankers/day, 1,100km to Mombasa, waxy crude, consultant says a pipeline does not yet make business sense); **no effect on the shilling or pump prices** (crude exported not refined; EPRA sets fuel price off Brent+FX+taxes; Dutch-disease only a phase-2 risk); **ownership + terms** (Gulf Energy E&P, ex-Tullow, sold Sept 2025, private; 75/20/5 national/county/community split; the **55%→85% cost-recovery change** as the quiet lever that shrinks Kenya's net take); and the **"interest without exposure"** investor verdict (Gulf Energy private; KPC the only listed proxy and under the Dangote/court cloud). Money figures flagged as conflicting ($6bn project / $14bn lifetime investment / $2.9bn projected earnings). Sourced: AFP-France24, HapaKenya, Channels, Wikipedia petroleum-industry, Petroleum Act 2019, EPRA. Cover Pexels 5410923 (tanker truck). Reverse links into it not yet wired. |
+| R6-1 | Kenya Is Now an Oil Producer: What Turkana Crude Means for Your Money | **Shipped 6 December 2026** | Published as [kenya-oil-producer-turkana-crude-money] (economy-policy/, Rates & Policy, ~4,000 words). The finance-lens explainer: **scale reality** (20,000 bpd phase 1 → 50,000 by 2032, a fraction of the 100,000+ bpd Kenya consumes); **trucked not piped** (~100 heated tankers/day, 1,100km to Mombasa, waxy crude, consultant says a pipeline does not yet make business sense); **no effect on the shilling or pump prices** (crude exported not refined; EPRA sets fuel price off Brent+FX+taxes; Dutch-disease only a phase-2 risk); **ownership + terms** (Gulf Energy E&P, ex-Tullow, sold Sept 2025, private; 75/20/5 national/county/community split; the **55%→85% cost-recovery change** as the quiet lever that shrinks Kenya's net take); and the **"interest without exposure"** investor verdict (Gulf Energy private; KPC the only listed proxy and under the Dangote/court cloud). Money figures flagged as conflicting ($6bn project / $14bn lifetime investment / $2.9bn projected earnings). Sourced: AFP-France24, HapaKenya, Channels, Wikipedia petroleum-industry, Petroleum Act 2019, EPRA. Cover Pexels 5410923 (tanker truck). **Reverse links wired (5+):** inflation-shilling, how-to-read-cbk-rate, kenyan-yield-curve, how-to-buy-shares-nse, evaluate-investment-opportunity; plus R6-4 links back. |
 | R6-2 | Can You Invest in Kenyan Oil? KPC, Gulf Energy, and the Listed Proxies | **Ready** | Investor deep-dive spun from R6-1 Part 6. Gulf Energy is private (no retail access); **KPC on the NSE** + Dangote's Oct 2026 24.76% stake (KES 42.5bn / ~$327m) and Francis Awino's High Court petition; why the clean retail play is broad instruments, not a contested single-name proxy. Builds on [how-to-buy-shares-nse-kenya] and [evaluate-investment-opportunity-kenya]. Caution: live litigation, keep non-partisan and date everything. |
 | R6-3 | The Resource Curse and the Case for a Sovereign Wealth Fund | **Ready** | Governance/macro. Norway vs Nigeria/Angola/Ghana as the two futures; the Petroleum Act 2019 revenue-sharing + county/community shares + devolution; the cost-recovery terms; the case for a sovereign wealth fund, EITI membership, and beneficial-ownership transparency. Heavy sourcing, explicitly non-partisan (the launch is politically contested). |
-| R6-4 | What Brent, the Import Bill, and Oil Do to the Shilling and Fuel Prices | **Ready** | The macro-mechanism piece the whole cluster leans on: how **EPRA** sets the monthly pump price (global refined price + exchange rate + taxes/levies), the fuel import bill and the current account, why domestic crude at this scale changes neither, and when it would. Pairs with [inflation-shilling-real-return-kenya], [how-to-read-cbk-rate-decision-kenya], [kenyan-yield-curve-explained]. Arguably write this first, it is the reference the others cite. |
+| R6-4 | What Moves Kenyan Fuel Prices: Brent, the Shilling, Taxes, and Why Turkana Oil Won't Help Yet | **Shipped 7 December 2026 (committed, pending deploy)** | Published as [kenya-fuel-prices-shilling-brent-taxes] (economy-policy/, Rates & Policy, ~3,900 words). Owns the macro mechanism: the **four-part pump-price formula** (landed cost of *refined* fuel in USD × the shilling + nine taxes/levies + margins, KaTeX), EPRA's monthly cap, **current Nov-Dec 2026 Nairobi prices** (super KES 226.96, diesel 227.76, kerosene 219.87, held via a KES 4.6bn PDL-fund cushion), the **tax share ~34.5% of petrol** (not the "half" often claimed) across nine levies with VAT flagged as having moved repeatedly in 2026, the **shilling-as-multiplier** (recovery from ~160 in 2024 to stable ~129-130), the **~US$500m/month import bill (~35% of imports)** and the G2G credit arrangement, and the payoff: domestic crude is in none of the formula, so Turkana changes nothing at the pump until refining at scale (Dangote Lamu 700k bpd) shrinks the import bill. Sourced: EPRA via Business Today/The Star/HapaKenya, Rio Times, People Daily/allAfrica (tax stack), Nairobi Wire (import bill/G2G), CBK (shilling). Cover Pexels 2479433 (refuelling). **Reverse links wired (5):** R6-1 Turkana, inflation-shilling, how-to-read-cbk-rate, kenyan-yield-curve, usd-shilling-hedging. All figures dated; re-verify EPRA cycle and VAT rate on refresh. |
 | R6-5 | Petroleum Revenue, Devolution, and the Turkana County Share | **Adjust** | Devolution/county-finance angle; only worth it if it clears R6-3 rather than overlapping. Ties to [county-business-permits-levies-kenya] and the H-series household pieces. Fold into R6-3 if thin. |
 
-**Suggested write order:** R6-4 (the macro reference) → R6-3 (governance) → R6-2 (investor), with R6-5 optional. R6-1 shipped 6 December 2026.
+**Suggested write order:** ~~R6-4 (the macro reference)~~ → **R6-3 (governance)** *(next)* → **R6-2 (investor)**, with R6-5 optional. R6-1 shipped 6 December 2026; R6-4 shipped 7 December 2026.
 
 **Sourcing note / to re-verify on refresh:** the launch-week money figures conflict and are provisional; the 55%→85% cost-recovery change and the exact 75/20/5 mechanics should be confirmed against the Petroleum Act 2019 and any 2025 amending regulations before R6-2/R6-3 lean on them; the Dangote/KPC court petition is unresolved as at 6 December 2026.

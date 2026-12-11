@@ -181,6 +181,7 @@ So the next time the announcement comes, do three things. Read the reasoning rat
 - [How Banks Actually Make Money](/blog/how-banks-actually-make-money-kenya) for the spread between 14.39% and 3.53%.
 - [Advanced DhowCSD Strategies: A T-Bill Ladder](/blog/advanced-dhowcsd-t-bill-ladder) for the practical route into policy-tracking instruments.
 - [Kenya Is Now an Oil Producer](/blog/kenya-oil-producer-turkana-crude-money) for whether Turkana crude changes the macro picture the CBK is reading (short answer: not yet).
+- [What Moves Kenyan Fuel Prices](/blog/kenya-fuel-prices-shilling-brent-taxes) for the fuel and import-bill channel that feeds the inflation the CBK targets.
 
 ### References
 
