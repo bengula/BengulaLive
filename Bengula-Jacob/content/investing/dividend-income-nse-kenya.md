@@ -193,6 +193,7 @@ Judge dividend shares on total return, not yield alone. Apply the 5% resident wi
 - [How to Read Financial Statements](/blog/how-to-read-financial-statements-kenya) for testing whether a dividend is backed by real cash.
 - [The Monthly Income Engine](/blog/monthly-income-engine-kenya) for assembling income sources into one plan.
 - [How to Evaluate Any Investment Opportunity](/blog/evaluate-investment-opportunity-kenya) for the general test every dividend share should pass.
+- [Can You Actually Invest in Kenyan Oil?](/blog/invest-in-kenyan-oil-kpc-gulf-energy) for judging energy names like TotalEnergies and KPC as the businesses they are.
 
 ### References
 

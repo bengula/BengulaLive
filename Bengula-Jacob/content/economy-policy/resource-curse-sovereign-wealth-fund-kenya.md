@@ -168,6 +168,7 @@ That is the right vaccine, administered at the right time. But a vaccine on the 
 - [Inflation, the Shilling, and Your Real Return](/blog/inflation-shilling-real-return-kenya) and [How to Read a CBK Rate Decision](/blog/how-to-read-cbk-rate-decision-kenya) for the macro picture the fund sits inside.
 - [County Business Permits and Levies](/blog/county-business-permits-levies-kenya) for the devolution and county-finance context behind the local revenue share.
 - [The East African Sovereign Summit](/blog/east-african-sovereign-summit) for the regional debt and sovereign-capital backdrop.
+- [Can You Actually Invest in Kenyan Oil?](/blog/invest-in-kenyan-oil-kpc-gulf-energy) for the private, personal side of the question the fund answers collectively.
 
 ### References
 
