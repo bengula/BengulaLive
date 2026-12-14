@@ -1,10 +1,9 @@
 ---
 id: kenya-oil-producer-turkana-crude-money
 title: "Kenya Is Now an Oil Producer: What Turkana Crude Actually Means for Your Money"
-summary: "On 2 December 2026, fourteen years after the discovery, Kenya shipped its first commercial crude from Turkana and joined the ranks of oil producers. It is a genuine milestone, and it is also smaller, slower, and more contested than the headlines suggest. This guide separates the symbolism from the economics: what actually launched, why 20,000 barrels a day will not cut your fuel bill or move the shilling yet, who owns the oil and who gets the money, and whether an ordinary Kenyan can invest in any of it."
+summary: "Kenya shipped its first commercial crude from Turkana on 2 December 2026. The finance lens: why 20,000 barrels a day changes little for your money yet."
 category: Rates & Policy
-date: December 6, 2026
-readTime: 15 min read
+date: 2026-12-06
 author:
   name: Bengula Jacob
   role: Relationship Manager & Founder of Bengula Inc.

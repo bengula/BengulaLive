@@ -1,10 +1,9 @@
 ---
 id: invest-in-kenyan-oil-kpc-gulf-energy
 title: "Can You Actually Invest in Kenyan Oil? KPC, Gulf Energy, and the Listed Proxies"
-summary: "Kenya has struck commercial oil, and the natural next thought is how to get a piece of it. The honest answer is awkward: the company that actually pumps the oil is private and closed to you, the one listed pipeline proxy is tangled in a court case, and the listed fuel marketer is a bet on petrol-station margins, not Turkana crude. This guide maps every real route, applies the evaluate-the-opportunity tests, and explains why the disciplined way to back Kenya's oil era is usually not to buy a single oil name at all."
+summary: "Can an ordinary Kenyan invest in Turkana oil? The operator is private, the listed pipeline proxy is in court, and the fuel marketer is not the crude."
 category: Wealth Optimization
-date: December 14, 2026
-readTime: 15 min read
+date: 2026-12-14
 author:
   name: Bengula Jacob
   role: Relationship Manager & Founder of Bengula Inc.
@@ -23,7 +22,7 @@ This guide maps every real route into Kenyan oil, upstream, midstream, and downs
 > **Key Insight:** There is no clean retail route into Kenyan upstream oil. The operator is private, the listed pipeline proxy is in litigation, and the listed fuel marketer tracks pump margins, not crude. "Investing in Kenyan oil" as a retail investor therefore mostly means owning the broad economy, diversified equities, bonds, and money-market funds, so that if oil lifts the country, your holdings rise with it. The single-name oil bet that feels like investing in the oil is usually either unavailable, contested, or not actually the oil.
 
 ```cards
-- icon: Lock
+- icon: Shield
   title: The upstream is private
   desc: Gulf Energy, which pumps the Turkana crude, is not listed. You cannot buy the company that actually struck oil, which is normal for early-stage upstream.
 - icon: Gavel
@@ -32,7 +31,7 @@ This guide maps every real route into Kenyan oil, upstream, midstream, and downs
   linkText: How to judge it
   linkUrl: /blog/evaluate-investment-opportunity-kenya
   type: amber
-- icon: Fuel
+- icon: Droplets
   title: The fuel marketer is not the oil
   desc: TotalEnergies Marketing Kenya is listed, but it sells fuel at the pump. Its earnings ride on volumes and regulated margins, not on Turkana crude or the oil price.
 ```

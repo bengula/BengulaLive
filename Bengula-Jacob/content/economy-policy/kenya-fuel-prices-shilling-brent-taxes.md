@@ -1,10 +1,9 @@
 ---
 id: kenya-fuel-prices-shilling-brent-taxes
 title: "What Moves Kenyan Fuel Prices: Brent, the Shilling, Taxes, and Why Turkana Oil Won't Help Yet"
-summary: "Kenyan pump prices sit near KES 227 a litre, and everyone blames a different villain: global oil, the shilling, the taxman, the cartels. The truth is a four-part formula, and once you can read it you stop blaming the wrong thing and you understand why becoming an oil producer has not cut your diesel bill. This guide breaks down the landed cost, the exchange-rate multiplier, the nine taxes and levies, and the dollar import bill that quietly links your fuel tank to the shilling."
+summary: "Kenyan pump prices near KES 227 a litre are a four-part formula: landed cost of refined fuel, the shilling, nine taxes, and margins. Here is how it works."
 category: Rates & Policy
-date: December 7, 2026
-readTime: 15 min read
+date: 2026-12-07
 author:
   name: Bengula Jacob
   role: Relationship Manager & Founder of Bengula Inc.

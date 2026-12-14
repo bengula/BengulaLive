@@ -1,10 +1,9 @@
 ---
 id: resource-curse-sovereign-wealth-fund-kenya
 title: "The Resource Curse, Kenya's New Sovereign Wealth Fund, and Whether Oil Money Will Reach You"
-summary: "Oil has made Norway one of the richest societies on earth and left Nigeria and Angola poorer than their reserves promised. The difference is never the oil; it is what a country does with the money. Weeks before pumping its first crude, Kenya enacted a Norway-style Sovereign Wealth Fund to save 30% of resource revenue for future generations. This guide explains the resource curse, why the fund is the right institution built at the right time, and the three things that will actually decide whether the money reaches ordinary Kenyans."
+summary: "Oil enriched Norway and failed Nigeria. Kenya has enacted a Norway-style sovereign wealth fund; what decides whether the oil money actually reaches you."
 category: Rates & Policy
-date: December 11, 2026
-readTime: 16 min read
+date: 2026-12-11
 author:
   name: Bengula Jacob
   role: Relationship Manager & Founder of Bengula Inc.
@@ -29,7 +28,7 @@ So Kenya has, on paper, made the right choice at the right time. This guide expl
 - icon: PiggyBank
   title: Kenya built the fund
   desc: The Sovereign Wealth Fund Act, in force since July 2026, ringfences 30% of mineral and petroleum revenue for future generations, Norway-style, before the money is even big.
-- icon: Eye
+- icon: Search
   title: A law is not a lockbox
   desc: The fund works only if the money reaches it and the rules hold. Transparency, audited inflows, and beneficial ownership are what decide that, not the statute.
   linkText: Judge it on the numbers
