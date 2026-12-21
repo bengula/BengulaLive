@@ -25,7 +25,6 @@
  *   • date     — the display string, formatted from the authored ISO date
  */
 
-import yaml from "js-yaml";
 import { BlogPost } from "../../types";
 import { ARTICLE_CATEGORIES, isArticleCategory } from "../articleCategories";
 
@@ -42,8 +41,14 @@ import { ARTICLE_CATEGORIES, isArticleCategory } from "../articleCategories";
 // `category` and would therefore fail article validation. Touch this file when
 // adding a brand-new article during local dev if Vite has a stale glob cache.
 interface ArticleSourceMeta {
-  /** Raw YAML between the --- fences, or null if the file has none. */
-  frontmatter: string | null;
+  /** Whether the file opens with a --- fenced frontmatter block. */
+  hasFrontmatter: boolean;
+  /** The frontmatter, parsed from YAML at build time (null if absent or invalid). */
+  data: unknown;
+  /** js-yaml's error message when the frontmatter is not valid YAML. */
+  yamlError: string | null;
+  /** The raw `id:` line's value, for duplicate detection even when parsing fails. */
+  rawId: string | null;
   words: number;
   hasBody: boolean;
   /** Root-relative path of the Markdown file, e.g. "/content/investing/x.md". */
@@ -130,23 +135,20 @@ function isAuthorShaped(value: unknown): boolean {
 function parseArticle(path: string, source: ArticleSourceMeta, problems: string[]): BlogPost | null {
   const fail = (message: string) => problems.push(`${path}: ${message}`);
 
-  if (source.frontmatter === null) {
+  if (!source.hasFrontmatter) {
     fail("missing YAML frontmatter (the file must open with a --- fenced block)");
     return null;
   }
 
-  let meta: Record<string, unknown>;
-  try {
-    const loaded = yaml.load(source.frontmatter);
-    if (!loaded || typeof loaded !== "object") {
-      fail("frontmatter is not a YAML mapping");
-      return null;
-    }
-    meta = loaded as Record<string, unknown>;
-  } catch (error) {
-    fail(`frontmatter is not valid YAML — ${(error as Error).message}`);
+  if (source.yamlError !== null) {
+    fail(`frontmatter is not valid YAML — ${source.yamlError}`);
     return null;
   }
+  if (!source.data || typeof source.data !== "object") {
+    fail("frontmatter is not a YAML mapping");
+    return null;
+  }
+  const meta = source.data as Record<string, unknown>;
 
   const file = basename(path);
   const before = problems.length;
@@ -233,7 +235,7 @@ function loadArticles(): BlogPost[] {
   // React two identical keys, so it has to be a hard error.
   const seen = new Map<string, string>();
   for (const [path, source] of Object.entries(metaFiles)) {
-    const id = source.frontmatter?.match(/^id:\s*(.+)$/m)?.[1]?.trim();
+    const id = source.rawId;
     if (!id) continue;
     const first = seen.get(id);
     if (first) problems.push(`${path}: duplicate \`id\` "${id}" — already used by ${first}`);

@@ -18,8 +18,8 @@ import {
   Layers,
   HelpCircle,
 } from 'lucide-react';
-import { allInsights } from '../data/insights';
-import { renderInlineMarkdown, MarkdownContent } from '../utils/markdownText';
+import { useLoaderData } from 'react-router-dom';
+import type { HomeLoaderData, RenderedInsight } from '../data/insights/loader';
 
 const insightIcons: Record<string, React.ElementType> = {
   Landmark,
@@ -31,7 +31,12 @@ const insightIcons: Record<string, React.ElementType> = {
   Layers,
 };
 
+const NO_INSIGHTS: RenderedInsight[] = [];
+
 export default function InsightDeck() {
+  // Rendered to HTML at build time by homeLoader, so the Markdown/KaTeX
+  // pipeline never ships to the home page.
+  const allInsights = (useLoaderData() as HomeLoaderData | null | undefined)?.insights ?? NO_INSIGHTS;
   // `order` holds indices into allInsights; order[0] is the visible top card.
   const [order, setOrder] = useState(() => allInsights.map((_, i) => i));
   const [flipped, setFlipped] = useState(false);
@@ -150,15 +155,10 @@ export default function InsightDeck() {
                   <h3 className="text-center text-xl sm:text-2xl md:text-[1.75rem] font-bold leading-snug text-[#241f14]">
                     {insight.title}
                   </h3>
-                  <div className="book-page-body text-sm sm:text-[15px] md:text-base leading-relaxed animate-fadeIn">
-                    <MarkdownContent
-                      content={insight.body}
-                      components={{
-                        p: ({ children }) => <p className="mb-3 last:mb-0">{children}</p>,
-                        strong: ({ children }) => <strong className="font-bold text-[#241f14]">{children}</strong>,
-                      }}
-                    />
-                  </div>
+                  <div
+                    className="book-page-body text-sm sm:text-[15px] md:text-base leading-relaxed animate-fadeIn"
+                    dangerouslySetInnerHTML={{ __html: insight.html }}
+                  />
                   <span className="mt-auto flex flex-col items-center gap-1 pt-1">
                     <Icon className="h-4 w-4 text-[#9a7434]" aria-hidden="true" />
                     <span className="text-xs italic text-[#9a7434]">

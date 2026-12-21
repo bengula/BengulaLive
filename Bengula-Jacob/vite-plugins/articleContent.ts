@@ -9,7 +9,8 @@
  * downloads. Now:
  *
  *   • `/content/…/x.md?article-meta` (used eagerly by src/data/articles) gives
- *     only what lists and cards need: the frontmatter text, the body's word
+ *     only what lists and cards need: the frontmatter, already parsed from
+ *     YAML here (so js-yaml stays out of the bundle), the body's word
  *     count (for readTime) and whether the body is empty (for validation).
  *   • The article page gets its body from a build-time route loader
  *     (src/data/articles/loader.ts), which vite-react-ssg bakes into that
@@ -20,6 +21,7 @@
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
+import yaml from 'js-yaml';
 import type { Plugin } from 'vite';
 
 const META_QUERY = '?article-meta';
@@ -50,6 +52,36 @@ function searchText(markdown: string): string {
     .replace(/\s+/g, ' ')
     .trim()
     .toLowerCase();
+}
+
+/**
+ * JSON can't carry a Date, and js-yaml turns an unquoted `2026-01-28` into
+ * one. Hand the browser what src/data/articles would have derived from it:
+ * a calendar date at UTC midnight becomes "2026-01-28" (accepted), anything
+ * with a time keeps its full ISO string (rejected, as before).
+ */
+function jsonSafe(value: unknown): unknown {
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) return 'Invalid Date';
+    const iso = value.toISOString();
+    return iso.endsWith('T00:00:00.000Z') ? iso.slice(0, 10) : iso;
+  }
+  if (Array.isArray(value)) return value.map(jsonSafe);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, jsonSafe(v)]));
+  }
+  return value;
+}
+
+/** Parse frontmatter at build time so js-yaml never ships to the browser. */
+function parseFrontmatter(text: string | null) {
+  if (text === null) return { data: null, yamlError: null, rawId: null };
+  const rawId = text.match(/^id:\s*(.+)$/m)?.[1]?.trim() ?? null;
+  try {
+    return { data: jsonSafe(yaml.load(text)), yamlError: null, rawId };
+  } catch (error) {
+    return { data: null, yamlError: (error as Error).message, rawId };
+  }
 }
 
 /** Article files: content/**.md, minus _drafts/_TEMPLATE and content/insights (a separate content type). */
@@ -87,8 +119,9 @@ export default function articleContent(): Plugin {
         const match = text.match(FRONTMATTER);
         const body = match ? match[2].trim() : '';
         const meta = {
-          // Raw frontmatter text, parsed and validated by src/data/articles.
-          frontmatter: match ? match[1] : null,
+          // Frontmatter parsed here; validated by src/data/articles.
+          hasFrontmatter: match !== null,
+          ...parseFrontmatter(match ? match[1] : null),
           words: countWords(body),
           hasBody: body.length > 0,
           // Root-relative path, e.g. "/content/investing/x.md", for the route loader.
