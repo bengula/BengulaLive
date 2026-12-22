@@ -58,8 +58,8 @@ export const siteConfig = {
   // "Professional Ecosystem" logos on the home page. Each links out to the
   // partner's official site (opens in a new tab). Leave href "" to show the
   // name as plain text (e.g. a private co-op with no public website).
-  // Market rates shown in the site ticker come from data/forex.csv + data/key-rates.csv
-  // (see src/data/cbkRates.ts), not from this file.
+  // Rates shown in the site ticker come from src/data/fxRates.ts (exchange rates)
+  // and src/data/cbkRates.ts (CBK key rates), not from this file.
   // ⚠️ Verify each URL before going live.
   partners: [
     // Official CBK DhowCSD investor portal (not www.dhowcsd.go.ke — that host does not resolve).

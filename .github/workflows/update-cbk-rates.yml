@@ -1,10 +1,9 @@
 name: Update CBK rates
 
-# Scrapes the Central Bank of Kenya "Key Rates" box and the latest indicative
-# exchange rates, and commits any changes to data/key-rates.csv and
-# data/forex.csv. The push triggers Cloudflare's build, so the live site
-# updates itself — no manual step. Runs twice a day; you can also run it on
-# demand from the Actions tab ("Run workflow").
+# Scrapes the Central Bank of Kenya "Key Rates" box and commits any change to
+# data/key-rates.csv. The push triggers Cloudflare's build, so the live site
+# updates itself. Runs twice a day; you can also run it on demand from the
+# Actions tab ("Run workflow").
 on:
   schedule:
     - cron: "0 6,13 * * *" # 06:00 & 13:00 UTC (09:00 & 16:00 EAT)
@@ -23,15 +22,12 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Scrape CBK key rates and FX rates
+      - name: Scrape CBK key rates
         run: node Bengula-Jacob/scripts/scrape-cbk-rates.mjs
 
-      # Runs even if one of the two scrapes failed, so the other still lands
-      # (the job is still marked failed so the broken scrape gets noticed).
       - name: Commit & push if changed
-        if: ${{ !cancelled() }}
         run: |
-          FILES="Bengula-Jacob/data/key-rates.csv Bengula-Jacob/data/forex.csv"
+          FILES="Bengula-Jacob/data/key-rates.csv"
           if git diff --quiet -- $FILES; then
             echo "No rate changes."
           else

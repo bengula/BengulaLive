@@ -194,7 +194,7 @@ export default function Layout() {
         <script type="application/ld+json">{JSON.stringify(organizationJsonLd)}</script>
       </Head>
 
-      {/* Sovereign Market Rate Ticker (live FX + editable local rates) */}
+      {/* Sovereign Market Rate Ticker (exchange rates + CBK key rates) */}
       <RateTicker />
 
       {/* Main Header / Navigation */}
